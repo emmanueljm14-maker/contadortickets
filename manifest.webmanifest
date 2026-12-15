@@ -1,7 +1,7 @@
 {
-  "name": "Tickets en línea - Conteo",
-  "short_name": "Tickets",
-  "description": "Conteo de canastas, vasos y dulces de los tickets en línea y express.",
+  "name": "Compras en línea",
+  "short_name": "Compras en línea",
+  "description": "Conteo de canastas, vasos y dulces de las compras en línea y express.",
   "lang": "es-MX",
   "start_url": "./",
   "scope": "./",

@@ -3,7 +3,7 @@
      y, si no hay señal, se usa la copia guardada.
    - Íconos y manifest se sirven de la copia guardada.
    Si cambias íconos o el manifest, sube el número de CACHE. */
-const CACHE = 'tickets-v1';
+const CACHE = 'tickets-v2';
 const ARCHIVOS = [
   './',
   './index.html',

@@ -10,9 +10,9 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Tickets">
+  <meta name="apple-mobile-web-app-title" content="Compras en línea">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Tickets en Linea - Cine</title>
+  <title>Compras en línea</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
@@ -267,7 +267,7 @@
 <body>
 
   <div class="header">
-    <span class="title">🎬 Tickets en linea</span>
+    <span class="title">🎬 Compras en línea</span>
     <div class="header-right">
       <span class="ticket-badge" id="ticket-count">0 tickets</span>
       <button class="icon-btn" data-action="menu" aria-label="Opciones">⋮</button>
@@ -826,7 +826,7 @@
     function textoResumen() {
       const tot = calcularTotales();
       const d = new Date();
-      let txt = 'Bitácora tickets en línea — ' + d.toLocaleDateString('es-MX') + ' ' + horaActual() + '\n';
+      let txt = 'Bitácora compras en línea — ' + d.toLocaleDateString('es-MX') + ' ' + horaActual() + '\n';
       txt += 'Tickets: ' + state.tickets.length + '\n';
       CATALOGO.forEach(function (c) {
         const con = c.productos.filter(function (p) { return tot[p.id] > 0; });
@@ -969,7 +969,7 @@
         '<li>Toca el botón <b>Compartir</b> <span class="ico-share">⬆︎</span> (en iOS 26 está dentro del botón <b>···</b> de abajo).</li>' +
         '<li>Baja y toca <b>Agregar a inicio</b> (o "Agregar a pantalla de inicio").</li>' +
         '<li>Deja activado <b>Abrir como app web</b> si aparece, y toca <b>Agregar</b>.</li>' +
-        '<li>Listo: abre la app desde el ícono 🍿 <b>Tickets</b> en tu pantalla.</li>' +
+        '<li>Listo: abre la app desde el ícono 🍿 <b>Compras en línea</b> en tu pantalla.</li>' +
         '</ol>';
     }
     function pasosAndroid() {
@@ -977,7 +977,7 @@
         '<li>Abre el link en <b>Chrome</b>.</li>' +
         '<li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>' +
         '<li>Toca <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>, y confirma.</li>' +
-        '<li>Listo: abre la app desde el ícono 🍿 <b>Tickets</b>.</li>' +
+        '<li>Listo: abre la app desde el ícono 🍿 <b>Compras en línea</b>.</li>' +
         '</ol>';
     }
 
@@ -1014,7 +1014,7 @@
     }
 
     function compartirApp() {
-      const datos = { title: 'Tickets en línea', text: 'App para el conteo de tickets en línea / express. Ábrela e instálala en tu celular:', url: URL_APP };
+      const datos = { title: 'Compras en línea', text: 'App para el conteo de compras en línea / express. Ábrela e instálala en tu celular:', url: URL_APP };
       if (navigator.share) {
         navigator.share(datos).then(cerrarHoja, function () {});
       } else {
