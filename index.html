@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
   <title>Tickets en Linea - Cine</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background: #f0f0f0;
@@ -13,39 +15,47 @@
       min-height: 100vh;
       padding-bottom: 100px;
     }
+    body.sin-scroll { overflow: hidden; }
+    button, select, input { font-family: inherit; }
+    button, .product-card, .combo-card { touch-action: manipulation; }
+
+    /* ---------- Encabezado ---------- */
     .header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: #1a1a2e;
-      color: #fff;
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      position: sticky; top: 0; z-index: 100;
+      background: #1a1a2e; color: #fff;
+      padding: 10px 12px 10px 16px;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .title { font-size: 15px; font-weight: 600; color: #fff; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
     .ticket-badge { font-size: 12px; background: rgba(255,255,255,0.15); color: #fff; padding: 4px 10px; border-radius: 20px; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px; border: none;
+      background: rgba(255,255,255,0.12); color: #fff; font-size: 20px; cursor: pointer;
+    }
+    .icon-btn:active { background: rgba(255,255,255,0.25); }
+
     .app { padding: 12px; }
+
+    /* ---------- Aviso de corrección ---------- */
+    .banner {
+      background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e;
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+      font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .banner button { background: #fff; border: 1.5px solid #f59e0b; color: #92400e; border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 12px; cursor: pointer; }
+
+    /* ---------- Categorías y productos ---------- */
     .categoria { margin-bottom: 16px; }
     .categoria-titulo { font-size: 12px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; padding-left: 4px; }
     .productos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .product-card {
-      background: #fff;
-      border: 2px solid #e8e8e8;
-      border-radius: 14px;
+      background: #fff; border: 2px solid #e8e8e8; border-radius: 14px;
       padding: 12px 6px 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      position: relative;
-      min-height: 90px;
-      justify-content: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      cursor: pointer; position: relative; min-height: 90px;
       transition: transform 0.1s, border-color 0.15s;
-      user-select: none;
-      -webkit-user-select: none;
+      user-select: none; -webkit-user-select: none;
     }
     .product-card:active { transform: scale(0.94); }
     .product-card.tiene-count { border-color: #2563eb; background: #eff6ff; }
@@ -55,47 +65,77 @@
     .product-count { font-size: 22px; font-weight: 700; color: #1a1a1a; min-height: 26px; line-height: 1; }
     .product-card.tiene-count .product-count { color: #2563eb; }
     .minus-btn {
-      position: absolute; top: 5px; right: 5px;
-      width: 22px; height: 22px;
+      position: absolute; top: 4px; right: 4px;
+      width: 28px; height: 28px;
       border-radius: 50%; border: 1.5px solid #ddd;
-      background: #f5f5f5; font-size: 16px; cursor: pointer;
+      background: #f5f5f5; font-size: 18px; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      color: #999; opacity: 0; transition: opacity 0.15s;
-      line-height: 1; padding-bottom: 1px;
+      color: #999; line-height: 1; padding-bottom: 2px;
+      visibility: hidden;
     }
-    .product-card.tiene-count .minus-btn { opacity: 1; }
+    .product-card.tiene-count .minus-btn { visibility: visible; }
     .minus-btn:active { background: #fee2e2; color: #dc2626; }
+
+    /* ---------- Combos ---------- */
+    .combos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .combo-card {
+      background: #fff; border: 2px solid #e8e8e8; border-radius: 14px;
+      padding: 10px 10px; cursor: pointer; text-align: left;
+      display: flex; flex-direction: column; gap: 4px; min-height: 64px;
+      transition: transform 0.1s;
+    }
+    .combo-card:active { transform: scale(0.96); border-color: #7c3aed; }
+    .combo-name { font-size: 13px; font-weight: 700; color: #1a1a1a; line-height: 1.2; }
+    .combo-desc { font-size: 10.5px; color: #888; line-height: 1.3; }
+    .combos-toggle {
+      width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px;
+      border: 1.5px dashed #c4b5fd; background: #faf5ff; color: #6d28d9;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .combos-actual {
+      background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 16px;
+    }
+    .combos-actual-title { font-size: 11px; font-weight: 700; color: #6d28d9; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .chip-combo {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fff; border: 1.5px solid #c4b5fd; color: #5b21b6;
+      border-radius: 20px; padding: 4px 4px 4px 10px; font-size: 12px; font-weight: 600;
+      margin: 0 6px 6px 0;
+    }
+    .chip-combo button {
+      width: 24px; height: 24px; border-radius: 50%; border: none;
+      background: #ede9fe; color: #6d28d9; font-size: 13px; cursor: pointer;
+    }
+
+    /* ---------- Barra inferior ---------- */
     .actions-bar {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      z-index: 100;
-      background: #fff;
-      border-top: 1px solid #e0e0e0;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: #fff; border-top: 1px solid #e0e0e0;
       padding: 10px 12px;
       padding-bottom: calc(10px + env(safe-area-inset-bottom));
-      display: flex;
-      gap: 8px;
+      display: flex; gap: 8px;
     }
     .btn {
-      flex: 1;
-      padding: 13px 8px;
-      border-radius: 10px;
-      border: 1.5px solid #d1d5db;
-      background: #fff;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      color: #374151;
-      text-align: center;
+      flex: 1; padding: 13px 8px; border-radius: 10px;
+      border: 1.5px solid #d1d5db; background: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; color: #374151; text-align: center;
     }
     .btn:active { opacity: 0.7; transform: scale(0.97); }
     .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; flex: 2; }
+    .btn-primary:disabled { background: #93b4f5; border-color: #93b4f5; }
     .btn-danger { color: #dc2626; border-color: #fca5a5; }
     .btn-danger:active { background: #fee2e2; }
+    .btn-purple { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .btn-block { width: 100%; display: block; }
+
+    /* ---------- Resumen e historial ---------- */
     .divider { border: none; border-top: 1px solid #e8e8e8; margin: 14px 0; }
     .summary { background: #fff; border-radius: 14px; padding: 14px; margin-top: 8px; }
     .summary-title { font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
-    .summary-cat { font-size: 10px; color: #bbb; text-transform: uppercase; letter-spacing: 0.06em; margin: 10px 0 4px; }
+    .summary-cat { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin: 12px 0 4px; display: flex; justify-content: space-between; }
+    .summary-cat:first-child { margin-top: 0; }
     .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; }
     .summary-row:last-child { border-bottom: none; }
     .summary-label { color: #444; }
@@ -103,38 +143,127 @@
     .tickets-log { margin-top: 8px; }
     .tickets-log-title { font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; padding-left: 4px; }
     .ticket-item { font-size: 12px; color: #555; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #e8e8e8; margin-bottom: 6px; line-height: 1.5; }
-    .ticket-num { font-weight: 700; color: #2563eb; margin-right: 4px; }
+    .ticket-top { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+    .ticket-num { font-weight: 700; color: #2563eb; }
+    .ticket-hora { color: #aaa; font-size: 11px; flex: 1; }
+    .ticket-acts button {
+      border: 1px solid #e5e7eb; background: #f9fafb; color: #555;
+      border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer; margin-left: 4px;
+    }
+    .ticket-acts button.borrar { color: #dc2626; border-color: #fecaca; background: #fff5f5; }
+    .ticket-combos { color: #6d28d9; font-weight: 600; }
+    .empty-msg { font-size: 13px; color: #bbb; text-align: center; padding: 20px 0; }
+
+    /* ---------- Aviso flotante ---------- */
     .toast {
-      position: fixed;
-      top: 64px; left: 50%;
+      position: fixed; top: 64px; left: 50%;
       transform: translateX(-50%) translateY(-10px);
       background: #16a34a; color: #fff;
       padding: 10px 20px; border-radius: 20px;
       font-size: 13px; font-weight: 600;
       opacity: 0; transition: opacity 0.2s, transform 0.2s;
-      pointer-events: none; z-index: 200; white-space: nowrap;
+      pointer-events: none; z-index: 400; max-width: 92vw; text-align: center;
     }
+    .toast.error { background: #dc2626; }
     .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .empty-msg { font-size: 13px; color: #bbb; text-align: center; padding: 20px 0; }
+
+    /* ---------- Hoja inferior (combos, menú, editor) ---------- */
+    .sheet-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.45);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .sheet {
+      background: #fff; width: 100%; max-width: 560px;
+      border-radius: 18px 18px 0 0;
+      padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+      max-height: 88vh; overflow-y: auto;
+      animation: subir 0.18s ease-out;
+    }
+    @keyframes subir { from { transform: translateY(40px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .sheet-head h3 { font-size: 17px; }
+    .close-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: #f3f4f6; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+    .nota { background: #fff7ed; color: #9a3412; border-radius: 10px; padding: 8px 10px; font-size: 12px; margin-bottom: 10px; }
+    .fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
+    .fila-label { font-size: 14px; font-weight: 600; color: #333; }
+    .stepper { display: inline-flex; align-items: center; gap: 4px; }
+    .stepper button {
+      width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid #d1d5db;
+      background: #fff; font-size: 18px; font-weight: 600; cursor: pointer; color: #374151;
+    }
+    .stepper button:active { background: #eef2ff; }
+    .stepper span { min-width: 28px; text-align: center; font-size: 17px; font-weight: 700; }
+    .comp { border: 1.5px solid #eee; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    .comp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .comp-title { font-size: 12px; font-weight: 700; color: #777; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1.5px solid #d1d5db; background: #fff; color: #374151;
+      border-radius: 20px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .chip.sel { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .chip.cambiado.sel { background: #ea580c; border-color: #ea580c; }
+    select.campo, input.campo {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1.5px solid #d1d5db;
+      font-size: 15px; background: #fff; color: #1a1a1a;
+    }
+    .se-sumara { font-size: 12px; color: #555; background: #f9fafb; border-radius: 10px; padding: 8px 10px; margin: 6px 0 12px; line-height: 1.5; }
+    .menu-item {
+      display: block; width: 100%; text-align: left;
+      padding: 14px 12px; border-radius: 12px; border: none; background: #f9fafb;
+      font-size: 15px; font-weight: 600; color: #222; margin-bottom: 8px; cursor: pointer;
+    }
+    .menu-item:active { background: #eef2ff; }
+    .menu-item.danger { color: #dc2626; background: #fff5f5; }
+    .menu-item small { display: block; font-weight: 400; color: #888; font-size: 12px; margin-top: 2px; }
+    .ed-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
+    .ed-row > div { flex: 1; min-width: 0; }
+    .ed-row b { font-size: 14px; display: block; }
+    .ed-row small { font-size: 11px; color: #888; }
+    .ed-row button, .mini-btn {
+      border: 1.5px solid #e5e7eb; background: #fff; border-radius: 8px;
+      padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; color: #374151; flex-shrink: 0;
+    }
+    .mini-btn.rojo { color: #dc2626; border-color: #fecaca; }
+    .lbl { display: block; font-size: 12px; font-weight: 700; color: #666; margin: 12px 0 6px; }
+    .ed-item { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .ed-item select { flex: 1; min-width: 0; }
+    .hint { font-size: 12px; color: #888; margin: 8px 0; line-height: 1.4; }
+    .botones { display: flex; gap: 8px; margin-top: 14px; }
+    textarea.campo { width: 100%; min-height: 220px; font-size: 13px; padding: 10px; border-radius: 10px; border: 1.5px solid #d1d5db; font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
 
   <div class="header">
     <span class="title">🎬 Tickets en linea</span>
-    <span class="ticket-badge" id="ticket-count">0 tickets</span>
+    <div class="header-right">
+      <span class="ticket-badge" id="ticket-count">0 tickets</span>
+      <button class="icon-btn" data-action="menu" aria-label="Opciones">⋮</button>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <div class="app">
+    <div class="banner" id="banner-corrigiendo" hidden></div>
+
+    <div class="combos-actual" id="combos-actual" hidden></div>
+
+    <div class="categoria">
+      <div class="categoria-titulo">🎁 Combos</div>
+      <div class="combos-grid" id="combos-grid"></div>
+    </div>
+
     <div id="categorias-container"></div>
+
     <hr class="divider">
     <div class="summary">
       <div class="summary-title">Total acumulado</div>
       <div id="summary-rows"><p class="empty-msg">Aun no hay tickets guardados</p></div>
     </div>
-    <div class="tickets-log" id="tickets-log-section" style="display:none;">
+    <div class="tickets-log" id="tickets-log-section" hidden>
       <hr class="divider">
       <div class="tickets-log-title">Historial</div>
       <div id="tickets-list"></div>
@@ -142,13 +271,19 @@
   </div>
 
   <div class="actions-bar">
-    <button class="btn btn-danger" onclick="limpiarTicketActual()">Limpiar</button>
-    <button class="btn btn-primary" onclick="guardarTicket()">Guardar ticket</button>
-    <button class="btn" onclick="reiniciarTodo()">Reset</button>
+    <button class="btn btn-danger" data-action="limpiar">Limpiar</button>
+    <button class="btn btn-primary" data-action="guardar" id="btn-guardar">Guardar ticket</button>
+  </div>
+
+  <div class="sheet-overlay" id="sheet-overlay" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
   </div>
 
   <script>
-    const catalogo = [
+    /* =========================================================
+       CATÁLOGO: lo que se cuenta (canastas, vasos y dulces)
+       ========================================================= */
+    const CATALOGO = [
       {
         cat: 'Palomitas', icono_cat: '🍿',
         productos: [
@@ -194,136 +329,678 @@
       }
     ];
 
-    let ticketActual = {}, totalAcumulado = {}, tickets = [], numTickets = 0;
-
-    catalogo.forEach(function(c) {
-      c.productos.forEach(function(p) {
-        ticketActual[p.id] = 0;
-        totalAcumulado[p.id] = 0;
-      });
+    /* =========================================================
+       COMBOS DE FÁBRICA
+       Solo se cuentan canastas, vasos y dulces. Nachos, hot dog,
+       helados y aguas Ciel NO se cuentan, por eso no aparecen.
+       Cada combo viene "maximizado": palomitas Para llevar y
+       refrescos Jumbo. Al agregarlo se puede cambiar el tamaño.
+       Se pueden editar desde el menú ⋮ > Editar combos.
+       ========================================================= */
+    const P = 'pal_llevar', PJ = 'pal_jumbo', R = 'ref_jumbo', I = 'icee_grande';
+    const COMBOS_BASE = [
+      { id: 'cuates',        nombre: 'Combo Cuates',             items: [[P,1],[R,2]] },
+      { id: 'clasico',       nombre: 'Combo Clásico',            items: [[P,1],[R,1]] },
+      { id: 'nachos',        nombre: 'Combo Nachos',             items: [[P,1],[R,1]] },
+      { id: 'nachos_pareja', nombre: 'Combo Nachos en Pareja',   items: [[P,1],[R,2]] },
+      { id: 'junior',        nombre: 'Combo Junior',             items: [[P,1],[R,2],['skwink_sal',1]] },
+      { id: 'micha',         nombre: 'Combo Micha',              items: [[P,1],[R,2]] },
+      { id: 'magnum',        nombre: 'Combo Magnum',             items: [[P,1],[R,1]] },
+      { id: 'cornetto',      nombre: 'Combo Cornetto',           items: [[P,1],[R,1]] },
+      { id: 'ciel',          nombre: 'Combo Ciel',               items: [[P,1]], nota: 'Las aguas Ciel no se cuentan.' },
+      { id: 'icee_skw',      nombre: 'Combo ICEE con Skwinkles', items: [[P,1],[I,2],['skwink_sal',1]] },
+      { id: 'mm_nachos',     nombre: "Combo M&M's con Nachos",   items: [[P,1],[R,1],['mm_cac',1]] },
+      { id: 'personalizado', nombre: 'Combo Personalizado',      items: [[P,1],[R,2]], nota: 'Lo que el cliente eligió de extra (el "+1") súmalo aparte.' },
+      { id: 'mx_hotdog',     nombre: 'Maxicombo Hot Dog',        items: [[P,1],[R,2]] },
+      { id: 'mx_mix',        nombre: 'Maxicombo Mix',            items: [[P,1],[R,2]] },
+      { id: 'mx_micha_mix',  nombre: 'Maxicombo Micha Mix',      items: [[P,1],[R,2]] },
+      { id: 'mx_nachos',     nombre: 'Maxicombo Nachos',         items: [[P,1],[R,2]] },
+      { id: 'mx_nachos_gde', nombre: 'Maxicombo Nachos Grandes', items: [[P,1],[R,2]] },
+      { id: 'mx_familiar',   nombre: 'Maxicombo Familiar',       items: [[P,1],[R,3],['mm_cac',1]] },
+      { id: 'mx_familiar_j', nombre: 'Maxicombo Familiar Jumbo', items: [[PJ,2],[R,3],['mm_cac',1]] },
+      { id: 'mx_mm_llevar',  nombre: "Maxicombo M&M's P/Llevar", items: [[P,1],[R,2],['mm_cac',1]] },
+      { id: 'mx_mm_jumbo',   nombre: "Maxicombo M&M's Jumbo",    items: [[PJ,2],[R,2],['mm_cac',1]] },
+      { id: 'mx_pers_llevar',nombre: 'Maxicombo Personalizado P/Llevar', items: [[P,2],[R,3]], nota: 'Lo que el cliente eligió de extra (el "+1") súmalo aparte.' },
+      { id: 'mx_pers_jumbo', nombre: 'Maxicombo Personalizado Jumbo',    items: [[PJ,2],[R,3]], nota: 'Lo que el cliente eligió de extra (el "+1") súmalo aparte.' },
+    ].map(function (c) {
+      return { id: c.id, nombre: c.nombre, nota: c.nota || '', items: c.items.map(function (it) { return { id: it[0], cant: it[1] }; }) };
     });
 
-    function renderCategorias() {
-      const container = document.getElementById('categorias-container');
-      container.innerHTML = '';
-      catalogo.forEach(function(c) {
-        const sec = document.createElement('div');
-        sec.className = 'categoria';
-        sec.innerHTML = '<div class="categoria-titulo">' + c.icono_cat + ' ' + c.cat + '</div>';
-        const grid = document.createElement('div');
-        grid.className = 'productos-grid';
-        c.productos.forEach(function(p) {
-          const card = document.createElement('div');
-          card.className = 'product-card' + (ticketActual[p.id] > 0 ? ' tiene-count' : '');
-          card.id = 'card-' + p.id;
-          card.onclick = function(e) {
-            if (e.target.classList.contains('minus-btn')) return;
-            sumar(p.id);
-          };
-          card.innerHTML =
-            '<button class="minus-btn" onclick="restar(\'' + p.id + '\')">−</button>' +
-            '<div class="product-icon">' + p.icono + '</div>' +
-            '<div class="product-name">' + p.nombre + '</div>' +
-            '<div class="product-count" id="count-' + p.id + '">' + (ticketActual[p.id] > 0 ? ticketActual[p.id] : '') + '</div>';
-          grid.appendChild(card);
-        });
-        sec.appendChild(grid);
-        container.appendChild(sec);
+    /* ---------- Índices auxiliares ---------- */
+    const PRODUCTOS = {};
+    const ORDEN = [];
+    CATALOGO.forEach(function (c) {
+      c.productos.forEach(function (p) {
+        PRODUCTOS[p.id] = { id: p.id, nombre: p.nombre, icono: p.icono, cat: c.cat, icono_cat: c.icono_cat };
+        ORDEN.push(p.id);
+      });
+    });
+    function opcionesDe(id) {
+      const cat = PRODUCTOS[id].cat;
+      return CATALOGO.find(function (c) { return c.cat === cat; }).productos;
+    }
+    function clonar(x) { return JSON.parse(JSON.stringify(x)); }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
       });
     }
+    function etiqueta(id) { const p = PRODUCTOS[id]; return p.icono + ' ' + p.nombre; }
+    function sumaValores(obj) { return Object.values(obj).reduce(function (a, b) { return a + b; }, 0); }
 
-    function sumar(id) { ticketActual[id]++; actualizarCard(id); }
-    function restar(id) { if (ticketActual[id] > 0) ticketActual[id]--; actualizarCard(id); }
+    /* =========================================================
+       ESTADO + GUARDADO EN EL TELÉFONO (localStorage)
+       ========================================================= */
+    const STORAGE_KEY = 'contadorTickets_v2';
+    let state;
+
+    function estadoInicial() {
+      return {
+        actual: {},          // productos del ticket que se está capturando
+        combosActual: [],    // combos agregados al ticket actual
+        tickets: [],         // tickets guardados
+        numTickets: 0,       // último número de ticket usado
+        corrigiendo: null,   // ticket original mientras se corrige
+        combos: clonar(COMBOS_BASE)
+      };
+    }
+
+    function soloIdsValidos(obj) {
+      const limpio = {};
+      Object.keys(obj || {}).forEach(function (id) {
+        const n = parseInt(obj[id], 10);
+        if (PRODUCTOS[id] && n > 0) limpio[id] = n;
+      });
+      return limpio;
+    }
+
+    function cargarEstado() {
+      state = estadoInicial();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        state.actual = soloIdsValidos(s.actual);
+        state.combosActual = Array.isArray(s.combosActual) ? s.combosActual : [];
+        state.tickets = Array.isArray(s.tickets) ? s.tickets.map(function (t) {
+          return { num: t.num, hora: t.hora || '', items: soloIdsValidos(t.items), combos: Array.isArray(t.combos) ? t.combos : [] };
+        }) : [];
+        state.numTickets = s.numTickets || 0;
+        state.corrigiendo = s.corrigiendo || null;
+        if (Array.isArray(s.combos)) {
+          state.combos = s.combos.map(function (c) {
+            return { id: c.id, nombre: c.nombre, nota: c.nota || '', items: (c.items || []).filter(function (it) { return PRODUCTOS[it.id] && it.cant > 0; }) };
+          }).filter(function (c) { return c.nombre && c.items.length; });
+        }
+      } catch (e) {
+        console.error('No se pudo leer lo guardado', e);
+      }
+    }
+
+    function guardarEstado() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        mostrarToast('⚠️ No se pudo guardar en este teléfono', true);
+      }
+    }
+
+    /* =========================================================
+       PRODUCTOS SUELTOS
+       ========================================================= */
+    function renderCategorias() {
+      const container = document.getElementById('categorias-container');
+      let html = '';
+      CATALOGO.forEach(function (c) {
+        html += '<div class="categoria"><div class="categoria-titulo">' + c.icono_cat + ' ' + esc(c.cat) + '</div><div class="productos-grid">';
+        c.productos.forEach(function (p) {
+          const n = state.actual[p.id] || 0;
+          html +=
+            '<div class="product-card' + (n > 0 ? ' tiene-count' : '') + '" id="card-' + p.id + '" data-action="sumar" data-id="' + p.id + '">' +
+              '<button class="minus-btn" data-action="restar" data-id="' + p.id + '" aria-label="Restar">−</button>' +
+              '<div class="product-icon">' + p.icono + '</div>' +
+              '<div class="product-name">' + esc(p.nombre) + '</div>' +
+              '<div class="product-count" id="count-' + p.id + '">' + (n > 0 ? n : '') + '</div>' +
+            '</div>';
+        });
+        html += '</div></div>';
+      });
+      container.innerHTML = html;
+    }
 
     function actualizarCard(id) {
+      const n = state.actual[id] || 0;
       const countEl = document.getElementById('count-' + id);
-      const cardEl  = document.getElementById('card-' + id);
+      const cardEl = document.getElementById('card-' + id);
       if (!countEl || !cardEl) return;
-      countEl.textContent = ticketActual[id] > 0 ? ticketActual[id] : '';
-      ticketActual[id] > 0 ? cardEl.classList.add('tiene-count') : cardEl.classList.remove('tiene-count');
+      countEl.textContent = n > 0 ? n : '';
+      cardEl.classList.toggle('tiene-count', n > 0);
+    }
+
+    function sumar(id) {
+      state.actual[id] = (state.actual[id] || 0) + 1;
+      guardarEstado(); actualizarCard(id); renderBotonGuardar();
+    }
+    function restar(id) {
+      if (!state.actual[id]) return;
+      state.actual[id]--;
+      if (state.actual[id] <= 0) delete state.actual[id];
+      guardarEstado(); actualizarCard(id); renderBotonGuardar();
+    }
+
+    /* =========================================================
+       COMBOS
+       ========================================================= */
+    let verTodosCombos = false;
+    const COMBOS_VISIBLES = 8;
+
+    function describirItems(items) {
+      return items.map(function (it) {
+        const p = PRODUCTOS[it.id];
+        return p.icono + it.cant + ' ' + p.nombre;
+      }).join(' · ');
+    }
+
+    function renderCombos() {
+      const grid = document.getElementById('combos-grid');
+      const lista = verTodosCombos ? state.combos : state.combos.slice(0, COMBOS_VISIBLES);
+      let html = lista.map(function (c) {
+        const idx = state.combos.indexOf(c);
+        return '<button class="combo-card" data-action="abrir-combo" data-i="' + idx + '">' +
+          '<span class="combo-name">' + esc(c.nombre) + '</span>' +
+          '<span class="combo-desc">' + esc(describirItems(c.items)) + '</span></button>';
+      }).join('');
+      if (!state.combos.length) html = '<p class="empty-msg" style="grid-column:1/-1">No hay combos. Agrégalos desde ⋮ › Editar combos.</p>';
+      grid.innerHTML = html;
+      const sobra = state.combos.length - COMBOS_VISIBLES;
+      let toggle = document.getElementById('combos-toggle');
+      if (sobra > 0) {
+        if (!toggle) {
+          toggle = document.createElement('button');
+          toggle.id = 'combos-toggle';
+          toggle.className = 'combos-toggle';
+          toggle.dataset.action = 'toggle-combos';
+          grid.after(toggle);
+        }
+        toggle.textContent = verTodosCombos ? 'Ver menos combos ▲' : 'Ver todos los combos (' + sobra + ' más) ▼';
+      } else if (toggle) {
+        toggle.remove();
+      }
+    }
+
+    function renderCombosActual() {
+      const box = document.getElementById('combos-actual');
+      if (!state.combosActual.length) { box.hidden = true; box.innerHTML = ''; return; }
+      box.hidden = false;
+      box.innerHTML = '<div class="combos-actual-title">Combos en este ticket</div>' +
+        state.combosActual.map(function (c, i) {
+          return '<span class="chip-combo">' + (c.n > 1 ? c.n + '× ' : '') + esc(c.nombre) +
+            '<button data-action="quitar-combo" data-i="' + i + '" aria-label="Quitar combo">✕</button></span>';
+        }).join('');
+    }
+
+    function quitarCombo(i) {
+      const c = state.combosActual[i];
+      if (!c) return;
+      Object.keys(c.items).forEach(function (id) {
+        state.actual[id] = (state.actual[id] || 0) - c.items[id];
+        if (state.actual[id] <= 0) delete state.actual[id];
+      });
+      state.combosActual.splice(i, 1);
+      guardarEstado();
+      renderTicketActual();
+      mostrarToast(c.nombre + ' quitado');
+    }
+
+    /* ---------- Hoja para agregar un combo ---------- */
+    let hojaCombo = null; // { idx, n, sel: [], cant: [] }
+
+    function abrirCombo(idx) {
+      const c = state.combos[idx];
+      if (!c) return;
+      hojaCombo = {
+        idx: idx, n: 1,
+        sel: c.items.map(function (it) { return it.id; }),
+        cant: c.items.map(function (it) { return it.cant; })
+      };
+      renderHojaCombo();
+      abrirHoja();
+    }
+
+    function itemsDeHojaCombo() {
+      const items = {};
+      hojaCombo.sel.forEach(function (id, i) {
+        const q = hojaCombo.cant[i] * hojaCombo.n;
+        if (q > 0) items[id] = (items[id] || 0) + q;
+      });
+      return items;
+    }
+
+    function renderHojaCombo() {
+      const c = state.combos[hojaCombo.idx];
+      let html = '<div class="sheet-head"><h3>' + esc(c.nombre) + '</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>';
+      if (c.nota) html += '<div class="nota">' + esc(c.nota) + '</div>';
+      html += '<div class="fila"><span class="fila-label">¿Cuántos combos?</span>' + stepper('hc-n', '', hojaCombo.n) + '</div>';
+      c.items.forEach(function (it, i) {
+        const p = PRODUCTOS[it.id];
+        const opciones = opcionesDe(it.id);
+        html += '<div class="comp"><div class="comp-head"><span class="comp-title">' + p.icono_cat + ' ' + esc(p.cat) + ' (por combo)</span>' +
+          stepper('hc-cant', i, hojaCombo.cant[i]) + '</div>';
+        if (opciones.length <= 6) {
+          html += '<div class="chips">' + opciones.map(function (o) {
+            const sel = hojaCombo.sel[i] === o.id;
+            const cambiado = sel && o.id !== it.id;
+            return '<button class="chip' + (sel ? ' sel' : '') + (cambiado ? ' cambiado' : '') + '" data-action="hc-sel" data-i="' + i + '" data-id="' + o.id + '">' + esc(o.nombre) + '</button>';
+          }).join('') + '</div>';
+        } else {
+          html += '<select class="campo" data-role="hc-select" data-i="' + i + '">' + opciones.map(function (o) {
+            return '<option value="' + o.id + '"' + (hojaCombo.sel[i] === o.id ? ' selected' : '') + '>' + esc(o.nombre) + '</option>';
+          }).join('') + '</select>';
+        }
+        html += '</div>';
+      });
+      const items = itemsDeHojaCombo();
+      const resumen = ORDEN.filter(function (id) { return items[id]; }).map(function (id) { return items[id] + '× ' + etiqueta(id); }).join(', ');
+      html += '<div class="se-sumara"><b>Se sumará:</b> ' + (resumen || 'nada') + '</div>';
+      html += '<button class="btn btn-purple btn-block" data-action="hc-agregar">Agregar al ticket</button>';
+      document.getElementById('sheet').innerHTML = html;
+    }
+
+    function stepper(accion, i, valor) {
+      return '<span class="stepper">' +
+        '<button data-action="' + accion + '" data-i="' + i + '" data-d="-1" aria-label="Menos">−</button>' +
+        '<span>' + valor + '</span>' +
+        '<button data-action="' + accion + '" data-i="' + i + '" data-d="1" aria-label="Más">+</button></span>';
+    }
+
+    function agregarComboAlTicket() {
+      const c = state.combos[hojaCombo.idx];
+      const items = itemsDeHojaCombo();
+      if (!Object.keys(items).length) { mostrarToast('El combo no suma nada', true); return; }
+      Object.keys(items).forEach(function (id) { state.actual[id] = (state.actual[id] || 0) + items[id]; });
+      const n = hojaCombo.n;
+      state.combosActual.push({ nombre: c.nombre, n: n, items: items });
+      guardarEstado();
+      cerrarHoja();
+      renderTicketActual();
+      mostrarToast((n > 1 ? n + '× ' : '') + c.nombre + ' agregado ✓');
+    }
+
+    /* =========================================================
+       TICKET ACTUAL / GUARDAR / LIMPIAR
+       ========================================================= */
+    function renderBotonGuardar() {
+      const total = sumaValores(state.actual);
+      const btn = document.getElementById('btn-guardar');
+      const texto = state.corrigiendo ? 'Guardar corrección' : 'Guardar ticket';
+      btn.textContent = total > 0 ? texto + ' (' + total + ')' : texto;
+    }
+
+    function renderBanner() {
+      const b = document.getElementById('banner-corrigiendo');
+      if (!state.corrigiendo) { b.hidden = true; return; }
+      b.hidden = false;
+      b.innerHTML = '<span>✏️ Corrigiendo ticket <b>#' + state.corrigiendo.num + '</b>. Ajusta y toca "Guardar corrección".</span>' +
+        '<button data-action="cancelar-correccion">Cancelar</button>';
+    }
+
+    function renderTicketActual() {
+      renderCategorias();
+      renderCombosActual();
+      renderBotonGuardar();
+      renderBanner();
+    }
+
+    function horaActual() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
 
     function guardarTicket() {
-      const tieneAlgo = Object.values(ticketActual).some(function(v) { return v > 0; });
-      if (!tieneAlgo) return;
-      numTickets++;
-      let partes = [];
-      catalogo.forEach(function(c) {
-        c.productos.forEach(function(p) {
-          if (ticketActual[p.id] > 0) {
-            totalAcumulado[p.id] += ticketActual[p.id];
-            partes.push(ticketActual[p.id] + 'x ' + p.nombre);
-            ticketActual[p.id] = 0;
-          }
-        });
+      const items = soloIdsValidos(state.actual);
+      if (!Object.keys(items).length) { mostrarToast('El ticket está vacío', true); return; }
+      let num, hora;
+      if (state.corrigiendo) {
+        num = state.corrigiendo.num; hora = state.corrigiendo.hora;
+      } else {
+        num = ++state.numTickets; hora = horaActual();
+      }
+      state.tickets.push({ num: num, hora: hora, items: items, combos: state.combosActual });
+      state.tickets.sort(function (a, b) { return a.num - b.num; });
+      const eraCorreccion = !!state.corrigiendo;
+      state.actual = {}; state.combosActual = []; state.corrigiendo = null;
+      guardarEstado();
+      renderTodo();
+      mostrarToast('Ticket #' + num + (eraCorreccion ? ' corregido ✓' : ' guardado ✓'));
+    }
+
+    function limpiarTicketActual() {
+      if (state.corrigiendo) { cancelarCorreccion(); return; }
+      if (!Object.keys(state.actual).length && !state.combosActual.length) return;
+      state.actual = {}; state.combosActual = [];
+      guardarEstado();
+      renderTicketActual();
+    }
+
+    function cancelarCorreccion() {
+      if (!state.corrigiendo) return;
+      if (!confirm('¿Cancelar la corrección? El ticket #' + state.corrigiendo.num + ' se queda como estaba.')) return;
+      state.tickets.push(state.corrigiendo);
+      state.tickets.sort(function (a, b) { return a.num - b.num; });
+      state.actual = {}; state.combosActual = []; state.corrigiendo = null;
+      guardarEstado();
+      renderTodo();
+    }
+
+    function corregirTicket(num) {
+      if (state.corrigiendo || Object.keys(state.actual).length || state.combosActual.length) {
+        mostrarToast('Primero guarda o limpia el ticket actual', true);
+        return;
+      }
+      const i = state.tickets.findIndex(function (t) { return t.num === num; });
+      if (i < 0) return;
+      const t = state.tickets[i];
+      state.corrigiendo = clonar(t);
+      state.actual = clonar(t.items);
+      state.combosActual = clonar(t.combos || []);
+      state.tickets.splice(i, 1);
+      guardarEstado();
+      renderTodo();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function borrarTicket(num) {
+      if (!confirm('¿Borrar el ticket #' + num + '? Se restará del total.')) return;
+      state.tickets = state.tickets.filter(function (t) { return t.num !== num; });
+      guardarEstado();
+      renderTodo();
+      mostrarToast('Ticket #' + num + ' borrado');
+    }
+
+    /* =========================================================
+       TOTAL ACUMULADO E HISTORIAL
+       ========================================================= */
+    function calcularTotales() {
+      const tot = {};
+      state.tickets.forEach(function (t) {
+        Object.keys(t.items).forEach(function (id) { tot[id] = (tot[id] || 0) + t.items[id]; });
       });
-      tickets.push({ num: numTickets, texto: partes.join(', ') });
-      renderCategorias();
-      renderSummary();
-      renderHistorial();
-      mostrarToast('Ticket #' + numTickets + ' guardado ✓');
-      document.getElementById('ticket-count').textContent = numTickets + (numTickets === 1 ? ' ticket' : ' tickets');
+      return tot;
     }
 
     function renderSummary() {
       const container = document.getElementById('summary-rows');
-      const hayDatos = Object.values(totalAcumulado).some(function(v) { return v > 0; });
-      if (!hayDatos) { container.innerHTML = '<p class="empty-msg">Aun no hay tickets guardados</p>'; return; }
-      container.innerHTML = '';
-      catalogo.forEach(function(c) {
-        const con = c.productos.filter(function(p) { return totalAcumulado[p.id] > 0; });
-        if (con.length === 0) return;
-        const cat = document.createElement('div');
-        cat.className = 'summary-cat';
-        cat.textContent = c.cat;
-        container.appendChild(cat);
-        con.forEach(function(p) {
-          const row = document.createElement('div');
-          row.className = 'summary-row';
-          row.innerHTML = '<span class="summary-label">' + p.icono + ' ' + p.nombre + '</span><span class="summary-value">' + totalAcumulado[p.id] + '</span>';
-          container.appendChild(row);
+      const tot = calcularTotales();
+      if (!Object.keys(tot).length) { container.innerHTML = '<p class="empty-msg">Aun no hay tickets guardados</p>'; return; }
+      let html = '';
+      CATALOGO.forEach(function (c) {
+        const con = c.productos.filter(function (p) { return tot[p.id] > 0; });
+        if (!con.length) return;
+        const sub = con.reduce(function (a, p) { return a + tot[p.id]; }, 0);
+        html += '<div class="summary-cat"><span>' + esc(c.cat) + '</span><span>Total ' + sub + '</span></div>';
+        con.forEach(function (p) {
+          html += '<div class="summary-row"><span class="summary-label">' + p.icono + ' ' + esc(p.nombre) + '</span><span class="summary-value">' + tot[p.id] + '</span></div>';
         });
       });
+      container.innerHTML = html;
     }
 
     function renderHistorial() {
       const section = document.getElementById('tickets-log-section');
       const list = document.getElementById('tickets-list');
-      section.style.display = tickets.length > 0 ? 'block' : 'none';
-      list.innerHTML = '';
-      [...tickets].reverse().forEach(function(t) {
-        const item = document.createElement('div');
-        item.className = 'ticket-item';
-        item.innerHTML = '<span class="ticket-num">#' + t.num + '</span>' + t.texto;
-        list.appendChild(item);
+      section.hidden = state.tickets.length === 0;
+      list.innerHTML = state.tickets.slice().reverse().map(function (t) {
+        const combos = (t.combos || []).map(function (c) { return (c.n > 1 ? c.n + '× ' : '') + esc(c.nombre); }).join(', ');
+        const items = ORDEN.filter(function (id) { return t.items[id]; }).map(function (id) { return t.items[id] + '× ' + esc(etiqueta(id)); }).join(', ');
+        return '<div class="ticket-item">' +
+          '<div class="ticket-top"><span class="ticket-num">#' + t.num + '</span><span class="ticket-hora">' + esc(t.hora) + '</span>' +
+          '<span class="ticket-acts"><button data-action="corregir" data-num="' + t.num + '">Corregir</button>' +
+          '<button class="borrar" data-action="borrar" data-num="' + t.num + '">Borrar</button></span></div>' +
+          (combos ? '<div class="ticket-combos">🎁 ' + combos + '</div>' : '') +
+          '<div>' + items + '</div></div>';
+      }).join('');
+    }
+
+    function renderContador() {
+      const n = state.tickets.length;
+      document.getElementById('ticket-count').textContent = n + (n === 1 ? ' ticket' : ' tickets');
+    }
+
+    function renderTodo() {
+      renderCombos();
+      renderTicketActual();
+      renderSummary();
+      renderHistorial();
+      renderContador();
+    }
+
+    /* =========================================================
+       MENÚ: copiar resumen, editar combos, nuevo turno
+       ========================================================= */
+    function abrirMenu() {
+      document.getElementById('sheet').innerHTML =
+        '<div class="sheet-head"><h3>Opciones</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>' +
+        '<button class="menu-item" data-action="copiar-resumen">📋 Copiar resumen<small>Para pegarlo en WhatsApp o pasarlo a la bitácora</small></button>' +
+        '<button class="menu-item" data-action="editar-combos">🎁 Editar combos<small>Agregar, cambiar o borrar combos</small></button>' +
+        '<button class="menu-item danger" data-action="nuevo-turno">🗑️ Nuevo turno<small>Borra todos los tickets y el total</small></button>';
+      abrirHoja();
+    }
+
+    function textoResumen() {
+      const tot = calcularTotales();
+      const d = new Date();
+      let txt = 'Bitácora tickets en línea — ' + d.toLocaleDateString('es-MX') + ' ' + horaActual() + '\n';
+      txt += 'Tickets: ' + state.tickets.length + '\n';
+      CATALOGO.forEach(function (c) {
+        const con = c.productos.filter(function (p) { return tot[p.id] > 0; });
+        if (!con.length) return;
+        const sub = con.reduce(function (a, p) { return a + tot[p.id]; }, 0);
+        txt += '\n' + c.icono_cat + ' ' + c.cat + ' (' + sub + ')\n';
+        con.forEach(function (p) { txt += '  ' + p.nombre + ': ' + tot[p.id] + '\n'; });
       });
+      if (!Object.keys(tot).length) txt += '\nSin productos registrados.\n';
+      return txt;
+    }
+
+    function copiarResumen() {
+      const txt = textoResumen();
+      const mostrarManual = function () {
+        document.getElementById('sheet').innerHTML =
+          '<div class="sheet-head"><h3>Resumen</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>' +
+          '<p class="hint">Mantén presionado el texto para copiarlo.</p>' +
+          '<textarea class="campo" readonly>' + esc(txt) + '</textarea>';
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(txt).then(function () {
+          cerrarHoja(); mostrarToast('Resumen copiado ✓');
+        }, mostrarManual);
+      } else {
+        mostrarManual();
+      }
+    }
+
+    function nuevoTurno() {
+      if (!confirm('¿Empezar un turno nuevo? Se borran TODOS los tickets y el total acumulado.')) return;
+      const combos = state.combos;
+      state = estadoInicial();
+      state.combos = combos;
+      guardarEstado();
+      cerrarHoja();
+      renderTodo();
+      mostrarToast('Turno nuevo listo');
+    }
+
+    /* ---------- Editor de combos ---------- */
+    let borrador = null; // { idx, nombre, nota, items: [{id, cant}] }
+
+    function abrirListaCombos() {
+      let html = '<div class="sheet-head"><h3>Editar combos</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>';
+      html += state.combos.map(function (c, i) {
+        return '<div class="ed-row"><div><b>' + esc(c.nombre) + '</b><small>' + esc(describirItems(c.items)) + '</small></div>' +
+          '<button data-action="ed-subir" data-i="' + i + '" aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+          '<button data-action="ed-editar" data-i="' + i + '">Editar</button>' +
+          '<button class="mini-btn rojo" data-action="ed-borrar" data-i="' + i + '" aria-label="Borrar">🗑</button></div>';
+      }).join('');
+      html += '<div class="botones"><button class="btn btn-purple" data-action="ed-nuevo">+ Nuevo combo</button></div>';
+      html += '<div class="botones"><button class="btn" data-action="ed-restaurar">Restaurar combos originales</button></div>';
+      document.getElementById('sheet').innerHTML = html;
+      abrirHoja();
+    }
+
+    function opcionesProducto(seleccionado) {
+      return CATALOGO.map(function (c) {
+        return '<optgroup label="' + esc(c.icono_cat + ' ' + c.cat) + '">' + c.productos.map(function (p) {
+          return '<option value="' + p.id + '"' + (p.id === seleccionado ? ' selected' : '') + '>' + esc(c.cat + ' · ' + p.nombre) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+    }
+
+    function abrirFormCombo(idx) {
+      if (idx >= 0) {
+        const c = state.combos[idx];
+        borrador = { idx: idx, nombre: c.nombre, nota: c.nota || '', items: clonar(c.items) };
+      } else {
+        borrador = { idx: -1, nombre: '', nota: '', items: [{ id: 'pal_llevar', cant: 1 }, { id: 'ref_jumbo', cant: 2 }] };
+      }
+      renderFormCombo();
+    }
+
+    function renderFormCombo() {
+      let html = '<div class="sheet-head"><h3>' + (borrador.idx >= 0 ? 'Editar combo' : 'Nuevo combo') + '</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>';
+      html += '<label class="lbl" for="ed-nombre">Nombre</label><input class="campo" id="ed-nombre" data-role="ed-nombre" value="' + esc(borrador.nombre) + '" placeholder="Ej. Combo Cuates">';
+      html += '<label class="lbl">¿Qué trae? (solo canastas, vasos y dulces)</label>';
+      html += borrador.items.map(function (it, i) {
+        return '<div class="ed-item"><select class="campo" data-role="ed-prod" data-i="' + i + '">' + opcionesProducto(it.id) + '</select>' +
+          stepper('ed-cant', i, it.cant) +
+          '<button class="mini-btn rojo" data-action="ed-quitar" data-i="' + i + '" aria-label="Quitar">✕</button></div>';
+      }).join('');
+      html += '<button class="mini-btn" data-action="ed-agregar-item">+ Agregar producto</button>';
+      html += '<label class="lbl" for="ed-nota">Nota (opcional)</label><input class="campo" id="ed-nota" data-role="ed-nota" value="' + esc(borrador.nota) + '" placeholder="Ej. Lo extra súmalo aparte">';
+      html += '<p class="hint">El tamaño que elijas aquí es el que sale marcado. Al agregar el combo al ticket todavía se puede cambiar (por ejemplo, Para llevar → Jumbo).</p>';
+      html += '<div class="botones"><button class="btn" data-action="ed-cancelar">Cancelar</button><button class="btn btn-primary" data-action="ed-guardar">Guardar combo</button></div>';
+      document.getElementById('sheet').innerHTML = html;
+    }
+
+    function guardarFormCombo() {
+      const nombre = borrador.nombre.trim();
+      // Junta productos repetidos
+      const junt = {};
+      borrador.items.forEach(function (it) { if (it.cant > 0) junt[it.id] = (junt[it.id] || 0) + it.cant; });
+      const items = Object.keys(junt).map(function (id) { return { id: id, cant: junt[id] }; });
+      if (!nombre) { mostrarToast('Ponle nombre al combo', true); return; }
+      if (!items.length) { mostrarToast('El combo debe traer al menos un producto', true); return; }
+      const combo = { id: borrador.idx >= 0 ? state.combos[borrador.idx].id : 'c' + Date.now(), nombre: nombre, nota: borrador.nota.trim(), items: items };
+      if (borrador.idx >= 0) state.combos[borrador.idx] = combo; else state.combos.push(combo);
+      borrador = null;
+      guardarEstado();
+      renderCombos();
+      abrirListaCombos();
+      mostrarToast('Combo guardado ✓');
+    }
+
+    /* =========================================================
+       HOJA INFERIOR Y AVISOS
+       ========================================================= */
+    function abrirHoja() {
+      document.getElementById('sheet-overlay').hidden = false;
+      document.body.classList.add('sin-scroll');
+    }
+    function cerrarHoja() {
+      document.getElementById('sheet-overlay').hidden = true;
+      document.body.classList.remove('sin-scroll');
+      hojaCombo = null; borrador = null;
     }
 
     let toastTimer = null;
-    function mostrarToast(msg) {
+    function mostrarToast(msg, esError) {
       const el = document.getElementById('toast');
       el.textContent = msg;
+      el.classList.toggle('error', !!esError);
       el.classList.add('visible');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(function() { el.classList.remove('visible'); }, 2000);
+      toastTimer = setTimeout(function () { el.classList.remove('visible'); }, 2000);
     }
 
-    function limpiarTicketActual() {
-      catalogo.forEach(function(c) { c.productos.forEach(function(p) { ticketActual[p.id] = 0; }); });
-      renderCategorias();
-    }
+    /* =========================================================
+       EVENTOS (un solo manejador para todos los botones)
+       ========================================================= */
+    document.getElementById('sheet-overlay').addEventListener('click', function (e) {
+      if (e.target.id === 'sheet-overlay') cerrarHoja();
+    });
 
-    function reiniciarTodo() {
-      if (!confirm('Seguro que quieres reiniciar todo?')) return;
-      catalogo.forEach(function(c) {
-        c.productos.forEach(function(p) { ticketActual[p.id] = 0; totalAcumulado[p.id] = 0; });
-      });
-      tickets = []; numTickets = 0;
-      document.getElementById('ticket-count').textContent = '0 tickets';
-      renderCategorias(); renderSummary(); renderHistorial();
-    }
+    document.addEventListener('click', function (e) {
+      const el = e.target.closest('[data-action]');
+      if (!el || el.disabled) return;
+      const a = el.dataset.action;
+      const i = parseInt(el.dataset.i, 10);
+      const d = parseInt(el.dataset.d, 10);
+      switch (a) {
+        case 'sumar': sumar(el.dataset.id); break;
+        case 'restar': restar(el.dataset.id); break;
+        case 'guardar': guardarTicket(); break;
+        case 'limpiar': limpiarTicketActual(); break;
+        case 'menu': abrirMenu(); break;
+        case 'cerrar-hoja': cerrarHoja(); break;
+        case 'toggle-combos': verTodosCombos = !verTodosCombos; renderCombos(); break;
 
-    renderCategorias();
+        case 'abrir-combo': abrirCombo(i); break;
+        case 'hc-n': hojaCombo.n = Math.max(1, hojaCombo.n + d); renderHojaCombo(); break;
+        case 'hc-cant': hojaCombo.cant[i] = Math.max(0, hojaCombo.cant[i] + d); renderHojaCombo(); break;
+        case 'hc-sel': hojaCombo.sel[i] = el.dataset.id; renderHojaCombo(); break;
+        case 'hc-agregar': agregarComboAlTicket(); break;
+        case 'quitar-combo': quitarCombo(i); break;
+
+        case 'corregir': corregirTicket(parseInt(el.dataset.num, 10)); break;
+        case 'borrar': borrarTicket(parseInt(el.dataset.num, 10)); break;
+        case 'cancelar-correccion': cancelarCorreccion(); break;
+
+        case 'copiar-resumen': copiarResumen(); break;
+        case 'nuevo-turno': nuevoTurno(); break;
+        case 'editar-combos': abrirListaCombos(); break;
+        case 'ed-nuevo': abrirFormCombo(-1); break;
+        case 'ed-editar': abrirFormCombo(i); break;
+        case 'ed-subir':
+          if (i > 0) { const c = state.combos.splice(i, 1)[0]; state.combos.splice(i - 1, 0, c); guardarEstado(); renderCombos(); abrirListaCombos(); }
+          break;
+        case 'ed-borrar':
+          if (confirm('¿Borrar "' + state.combos[i].nombre + '"? (Los tickets ya guardados no cambian.)')) {
+            state.combos.splice(i, 1); guardarEstado(); renderCombos(); abrirListaCombos();
+          }
+          break;
+        case 'ed-restaurar':
+          if (confirm('¿Regresar a los combos originales? Se pierden los cambios que hayas hecho a los combos.')) {
+            state.combos = clonar(COMBOS_BASE); guardarEstado(); renderCombos(); abrirListaCombos(); mostrarToast('Combos restaurados');
+          }
+          break;
+        case 'ed-cant': borrador.items[i].cant = Math.max(1, borrador.items[i].cant + d); renderFormCombo(); break;
+        case 'ed-quitar': borrador.items.splice(i, 1); renderFormCombo(); break;
+        case 'ed-agregar-item': borrador.items.push({ id: 'ref_jumbo', cant: 1 }); renderFormCombo(); break;
+        case 'ed-cancelar': borrador = null; abrirListaCombos(); break;
+        case 'ed-guardar': guardarFormCombo(); break;
+      }
+    });
+
+    document.addEventListener('change', function (e) {
+      const role = e.target.dataset.role;
+      const i = parseInt(e.target.dataset.i, 10);
+      if (role === 'hc-select' && hojaCombo) { hojaCombo.sel[i] = e.target.value; renderHojaCombo(); }
+      if (role === 'ed-prod' && borrador) { borrador.items[i].id = e.target.value; }
+    });
+
+    document.addEventListener('input', function (e) {
+      const role = e.target.dataset.role;
+      if (role === 'ed-nombre' && borrador) borrador.nombre = e.target.value;
+      if (role === 'ed-nota' && borrador) borrador.nota = e.target.value;
+    });
+
+    // Si la app está abierta en dos pestañas, mantenerlas iguales
+    window.addEventListener('storage', function (e) {
+      if (e.key === STORAGE_KEY) { cargarEstado(); renderTodo(); }
+    });
+
+    /* ---------- Inicio ---------- */
+    cargarEstado();
+    renderTodo();
   </script>
 </body>
 </html>
