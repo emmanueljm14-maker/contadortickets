@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#1a1a2e">
+  <!-- App instalable (iPhone y Android) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tickets">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Tickets en Linea - Cine</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -24,6 +32,7 @@
       position: sticky; top: 0; z-index: 100;
       background: #1a1a2e; color: #fff;
       padding: 10px 12px 10px 16px;
+      padding-top: calc(10px + env(safe-area-inset-top));
       display: flex; justify-content: space-between; align-items: center;
     }
     .title { font-size: 15px; font-weight: 600; color: #fff; }
@@ -156,7 +165,7 @@
 
     /* ---------- Aviso flotante ---------- */
     .toast {
-      position: fixed; top: 64px; left: 50%;
+      position: fixed; top: calc(64px + env(safe-area-inset-top)); left: 50%;
       transform: translateX(-50%) translateY(-10px);
       background: #16a34a; color: #fff;
       padding: 10px 20px; border-radius: 20px;
@@ -231,6 +240,27 @@
     .ed-item select { flex: 1; min-width: 0; }
     .hint { font-size: 12px; color: #888; margin: 8px 0; line-height: 1.4; }
     .botones { display: flex; gap: 8px; margin-top: 14px; }
+    /* ---------- Instalar en el celular ---------- */
+    .banner-instalar {
+      background: #eef2ff; border: 1.5px solid #a5b4fc; color: #3730a3;
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+      font-size: 13px; display: flex; align-items: center; gap: 8px;
+    }
+    .banner-instalar span { flex: 1; }
+    .banner-instalar button { border: none; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .banner-instalar .si { background: #4f46e5; color: #fff; }
+    .banner-instalar .no { background: transparent; color: #6366f1; font-size: 15px; padding: 4px 6px; }
+    .pasos { list-style: none; counter-reset: paso; margin: 4px 0 10px; }
+    .pasos li { counter-increment: paso; position: relative; padding: 8px 0 8px 38px; font-size: 14px; line-height: 1.45; color: #333; }
+    .pasos li::before {
+      content: counter(paso); position: absolute; left: 0; top: 7px;
+      width: 26px; height: 26px; border-radius: 50%; background: #4f46e5; color: #fff;
+      font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center;
+    }
+    .pasos b { color: #111; }
+    .ico-share { display: inline-block; border: 1.5px solid #2563eb; color: #2563eb; border-radius: 5px; padding: 0 4px; font-size: 12px; font-weight: 700; }
+    .plataforma { font-size: 12px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.05em; margin: 14px 0 2px; }
+    .ok-instalada { background: #f0fdf4; color: #166534; border-radius: 10px; padding: 12px; font-size: 14px; }
     textarea.campo { width: 100%; min-height: 220px; font-size: 13px; padding: 10px; border-radius: 10px; border: 1.5px solid #d1d5db; font-family: ui-monospace, monospace; }
   </style>
 </head>
@@ -247,6 +277,11 @@
   <div class="toast" id="toast"></div>
 
   <div class="app">
+    <div class="banner-instalar" id="banner-instalar" hidden>
+      <span>📲 Instala la app en tu celular para abrirla como cualquier otra.</span>
+      <button class="si" data-action="instalar">Cómo</button>
+      <button class="no" data-action="cerrar-aviso-instalar" aria-label="Ocultar aviso">✕</button>
+    </div>
     <div class="banner" id="banner-corrigiendo" hidden></div>
 
     <div class="combos-actual" id="combos-actual" hidden></div>
@@ -781,6 +816,8 @@
       document.getElementById('sheet').innerHTML =
         '<div class="sheet-head"><h3>Opciones</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>' +
         '<button class="menu-item" data-action="copiar-resumen">📋 Copiar resumen<small>Para pegarlo en WhatsApp o pasarlo a la bitácora</small></button>' +
+        (esInstalada() ? '' : '<button class="menu-item" data-action="instalar">📲 Instalar en el celular<small>Para abrirla como app, sin buscar el link</small></button>') +
+        '<button class="menu-item" data-action="compartir-app">📤 Compartir con compañeros<small>Manda el link de la app</small></button>' +
         '<button class="menu-item" data-action="editar-combos">🎁 Editar combos<small>Agregar, cambiar o borrar combos</small></button>' +
         '<button class="menu-item danger" data-action="nuevo-turno">🗑️ Nuevo turno<small>Borra todos los tickets y el total</small></button>';
       abrirHoja();
@@ -899,6 +936,111 @@
     }
 
     /* =========================================================
+       INSTALAR COMO APP (iPhone / Android)
+       ========================================================= */
+    const URL_APP = 'https://emmanueljm14-maker.github.io/contadortickets/';
+    const AVISO_INSTALAR_KEY = 'contadorTickets_avisoInstalarOculto';
+    let promptInstalar = null; // Android/Chrome: evento para instalar con un botón
+
+    function esInstalada() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+    function esIOS() {
+      return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function esAndroid() { return /Android/i.test(navigator.userAgent); }
+    function esIOSFueraDeSafari() {
+      // Chrome (CriOS), Firefox (FxiOS), Edge (EdgiOS) o navegadores dentro de otras apps
+      return esIOS() && /CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
+    }
+
+    function renderAvisoInstalar() {
+      let oculto = false;
+      try { oculto = localStorage.getItem(AVISO_INSTALAR_KEY) === '1'; } catch (e) {}
+      document.getElementById('banner-instalar').hidden = esInstalada() || oculto;
+    }
+
+    function pasosIPhone() {
+      return '<ol class="pasos">' +
+        (esIOSFueraDeSafari()
+          ? '<li>Abre el link en <b>Safari</b>. Si lo abriste desde otra app, toca el menú (··· o ⋮) y elige <b>Abrir en Safari</b>.</li>'
+          : '<li>Asegúrate de estar en <b>Safari</b>.</li>') +
+        '<li>Toca el botón <b>Compartir</b> <span class="ico-share">⬆︎</span> (en iOS 26 está dentro del botón <b>···</b> de abajo).</li>' +
+        '<li>Baja y toca <b>Agregar a inicio</b> (o "Agregar a pantalla de inicio").</li>' +
+        '<li>Deja activado <b>Abrir como app web</b> si aparece, y toca <b>Agregar</b>.</li>' +
+        '<li>Listo: abre la app desde el ícono 🍿 <b>Tickets</b> en tu pantalla.</li>' +
+        '</ol>';
+    }
+    function pasosAndroid() {
+      return '<ol class="pasos">' +
+        '<li>Abre el link en <b>Chrome</b>.</li>' +
+        '<li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>' +
+        '<li>Toca <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>, y confirma.</li>' +
+        '<li>Listo: abre la app desde el ícono 🍿 <b>Tickets</b>.</li>' +
+        '</ol>';
+    }
+
+    function abrirInstalar() {
+      let html = '<div class="sheet-head"><h3>📲 Instalar en el celular</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>';
+      if (esInstalada()) {
+        html += '<div class="ok-instalada">✓ Ya estás usando la app instalada.</div>';
+      } else {
+        if (promptInstalar) {
+          html += '<button class="btn btn-primary btn-block" data-action="instalar-ahora">Instalar app</button>' +
+            '<p class="hint" style="text-align:center">Si no funciona el botón, sigue los pasos de abajo.</p>';
+        }
+        if (esIOS()) {
+          html += pasosIPhone();
+        } else if (esAndroid()) {
+          html += pasosAndroid();
+        } else {
+          html += '<div class="plataforma">iPhone</div>' + pasosIPhone() + '<div class="plataforma">Android</div>' + pasosAndroid();
+        }
+        if (!esAndroid()) html += '<div class="nota">⚠️ En iPhone, los tickets que guardaste aquí en Safari <b>no pasan</b> a la app instalada. Instálala antes de empezar a contar (o al empezar un turno nuevo).</div>';
+      }
+      document.getElementById('sheet').innerHTML = html;
+      abrirHoja();
+    }
+
+    function instalarAhora() {
+      if (!promptInstalar) return;
+      promptInstalar.prompt();
+      promptInstalar.userChoice.then(function (r) {
+        promptInstalar = null;
+        cerrarHoja();
+        if (r.outcome === 'accepted') mostrarToast('App instalada ✓');
+      });
+    }
+
+    function compartirApp() {
+      const datos = { title: 'Tickets en línea', text: 'App para el conteo de tickets en línea / express. Ábrela e instálala en tu celular:', url: URL_APP };
+      if (navigator.share) {
+        navigator.share(datos).then(cerrarHoja, function () {});
+      } else {
+        document.getElementById('sheet').innerHTML =
+          '<div class="sheet-head"><h3>Compartir</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>' +
+          '<p class="hint">Copia este mensaje y mándalo por WhatsApp:</p>' +
+          '<textarea class="campo" readonly style="min-height:90px">' + esc(datos.text + ' ' + URL_APP) + '</textarea>';
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      promptInstalar = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      promptInstalar = null;
+      renderAvisoInstalar();
+    });
+
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Sin modo offline', e); });
+      });
+    }
+
+    /* =========================================================
        HOJA INFERIOR Y AVISOS
        ========================================================= */
     function abrirHoja() {
@@ -955,6 +1097,14 @@
         case 'cancelar-correccion': cancelarCorreccion(); break;
 
         case 'copiar-resumen': copiarResumen(); break;
+        case 'instalar': abrirInstalar(); break;
+        case 'instalar-ahora': instalarAhora(); break;
+        case 'compartir-app': compartirApp(); break;
+        case 'cerrar-aviso-instalar':
+          try { localStorage.setItem(AVISO_INSTALAR_KEY, '1'); } catch (err) {}
+          renderAvisoInstalar();
+          mostrarToast('Puedes instalarla después desde ⋮');
+          break;
         case 'nuevo-turno': nuevoTurno(); break;
         case 'editar-combos': abrirListaCombos(); break;
         case 'ed-nuevo': abrirFormCombo(-1); break;
@@ -1001,6 +1151,7 @@
     /* ---------- Inicio ---------- */
     cargarEstado();
     renderTodo();
+    renderAvisoInstalar();
   </script>
 </body>
 </html>
