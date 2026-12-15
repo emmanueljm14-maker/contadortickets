@@ -37,7 +37,11 @@
     }
     .title { font-size: 15px; font-weight: 600; color: #fff; }
     .header-right { display: flex; align-items: center; gap: 8px; }
-    .ticket-badge { font-size: 12px; background: rgba(255,255,255,0.15); color: #fff; padding: 4px 10px; border-radius: 20px; }
+    .ticket-badge {
+      font-size: 12px; background: rgba(255,255,255,0.15); color: #fff; padding: 7px 12px; border-radius: 20px;
+      border: none; cursor: pointer; font-weight: 600;
+    }
+    .ticket-badge:active { background: rgba(255,255,255,0.3); }
     .icon-btn {
       width: 36px; height: 36px; border-radius: 10px; border: none;
       background: rgba(255,255,255,0.12); color: #fff; font-size: 20px; cursor: pointer;
@@ -149,8 +153,17 @@
     .summary-row:last-child { border-bottom: none; }
     .summary-label { color: #444; }
     .summary-value { font-weight: 700; background: #eff6ff; color: #2563eb; padding: 3px 12px; border-radius: 20px; font-size: 13px; }
-    .tickets-log { margin-top: 8px; }
-    .tickets-log-title { font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; padding-left: 4px; }
+    .tickets-log { margin-top: 8px; scroll-margin-top: calc(60px + env(safe-area-inset-top)); }
+    .tickets-log-title {
+      font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 8px; padding-left: 4px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .tickets-log-title button {
+      border: 1px solid #e5e7eb; background: #fff; color: #555; border-radius: 8px;
+      padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: none; letter-spacing: 0;
+    }
+    @keyframes resaltar { 0% { background: #dbeafe; border-color: #60a5fa; } 100% { background: #fff; border-color: #e8e8e8; } }
+    .ticket-item.resaltado { animation: resaltar 1.6s ease-out; }
     .ticket-item { font-size: 12px; color: #555; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #e8e8e8; margin-bottom: 6px; line-height: 1.5; }
     .ticket-top { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
     .ticket-num { font-weight: 700; color: #2563eb; }
@@ -296,7 +309,7 @@
   <div class="header">
     <span class="title">🎬 Compras en línea</span>
     <div class="header-right">
-      <span class="ticket-badge" id="ticket-count">0 tickets</span>
+      <button class="ticket-badge" id="ticket-count" data-action="ir-tickets" aria-label="Ver los tickets">0 tickets</button>
       <button class="icon-btn" data-action="menu" aria-label="Opciones">⋮</button>
     </div>
   </div>
@@ -327,7 +340,7 @@
     </div>
     <div class="tickets-log" id="tickets-log-section" hidden>
       <hr class="divider">
-      <div class="tickets-log-title">Historial</div>
+      <div class="tickets-log-title"><span>Tickets de este turno</span><button data-action="ir-arriba">↑ Volver arriba</button></div>
       <div id="tickets-list"></div>
     </div>
   </div>
@@ -918,7 +931,18 @@
 
     function renderContador() {
       const n = state.tickets.length;
-      document.getElementById('ticket-count').textContent = n + (n === 1 ? ' ticket' : ' tickets');
+      document.getElementById('ticket-count').textContent = '🧾 ' + n + (n === 1 ? ' ticket' : ' tickets');
+    }
+
+    // Al tocar el contador de arriba: baja directo a los tickets y resalta el último
+    function irATickets() {
+      if (!state.tickets.length) { mostrarToast('Aún no hay tickets guardados en este turno', true); return; }
+      const sec = document.getElementById('tickets-log-section');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const ultimo = document.querySelector('#tickets-list .ticket-item');
+      if (ultimo) {
+        ultimo.classList.remove('resaltado'); void ultimo.offsetWidth; ultimo.classList.add('resaltado');
+      }
     }
 
     function renderTodo() {
@@ -1334,6 +1358,8 @@
           mostrarToast('Puedes instalarla después desde ⋮');
           break;
         case 'deshacer': deshacer(); break;
+        case 'ir-tickets': irATickets(); break;
+        case 'ir-arriba': window.scrollTo({ top: 0, behavior: 'smooth' }); break;
         case 'cerrar-turno': cerrarTurno(); break;
         case 'ver-turnos': abrirTurnos(); break;
         case 'ver-turno': abrirTurno(i); break;
