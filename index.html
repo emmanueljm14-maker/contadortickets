@@ -261,6 +261,33 @@
     .ico-share { display: inline-block; border: 1.5px solid #2563eb; color: #2563eb; border-radius: 5px; padding: 0 4px; font-size: 12px; font-weight: 700; }
     .plataforma { font-size: 12px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.05em; margin: 14px 0 2px; }
     .ok-instalada { background: #f0fdf4; color: #166534; border-radius: 10px; padding: 12px; font-size: 14px; }
+    /* ---------- Deshacer ---------- */
+    .snackbar {
+      position: fixed; left: 12px; right: 12px; z-index: 250;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      max-width: 536px; margin: 0 auto;
+      background: #1f2937; color: #fff; border-radius: 12px;
+      padding: 8px 8px 8px 14px; display: flex; align-items: center; gap: 10px;
+      font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      opacity: 0; transform: translateY(12px); transition: opacity 0.15s, transform 0.15s;
+    }
+    .snackbar.visible { opacity: 1; transform: none; }
+    .snackbar span { flex: 1; min-width: 0; }
+    .snackbar button {
+      border: none; background: #fbbf24; color: #1f2937; border-radius: 8px;
+      padding: 10px 14px; font-size: 14px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    /* ---------- Turnos anteriores ---------- */
+    .turno-row {
+      display: block; width: 100%; text-align: left; cursor: pointer;
+      background: #f9fafb; border: 1.5px solid #eee; border-radius: 12px;
+      padding: 10px 12px; margin-bottom: 8px; font-size: 14px; color: #222;
+    }
+    .turno-row:active { background: #eef2ff; }
+    .turno-row b { display: block; }
+    .turno-row small { color: #777; font-size: 12px; }
+    .turno-totales { font-size: 13px; color: #444; margin-top: 2px; }
+    .ticket-mini { font-size: 12px; color: #555; padding: 6px 0; border-bottom: 1px solid #f3f4f6; line-height: 1.45; }
     textarea.campo { width: 100%; min-height: 220px; font-size: 13px; padding: 10px; border-radius: 10px; border: 1.5px solid #d1d5db; font-family: ui-monospace, monospace; }
   </style>
 </head>
@@ -303,6 +330,11 @@
       <div class="tickets-log-title">Historial</div>
       <div id="tickets-list"></div>
     </div>
+  </div>
+
+  <div class="snackbar" id="snackbar" hidden>
+    <span id="snack-msg"></span>
+    <button data-action="deshacer">↩︎ Deshacer</button>
   </div>
 
   <div class="actions-bar">
@@ -373,21 +405,23 @@
        Se pueden editar desde el menú ⋮ > Editar combos.
        ========================================================= */
     const P = 'pal_llevar', PJ = 'pal_jumbo', R = 'ref_jumbo', I = 'icee_grande';
+    // El orden de esta lista es el orden inicial (los más vendidos primero).
+    // Después la app los acomoda sola según cuántas veces se usa cada uno.
     const COMBOS_BASE = [
       { id: 'cuates',        nombre: 'Combo Cuates',             items: [[P,1],[R,2]] },
+      { id: 'nachos_pareja', nombre: 'Combo Nachos en Pareja',   items: [[P,1],[R,2]] },
+      { id: 'mx_hotdog',     nombre: 'Maxicombo Hot Dog (Hot Dog en Pareja)', items: [[P,1],[R,2]] },
+      { id: 'icee_skw',      nombre: 'Combo ICEE con Skwinkles', items: [[P,1],[I,2],['skwink_sal',1]] },
+      { id: 'mx_mix',        nombre: 'Maxicombo Mix',            items: [[P,1],[R,2]] },
       { id: 'clasico',       nombre: 'Combo Clásico',            items: [[P,1],[R,1]] },
       { id: 'nachos',        nombre: 'Combo Nachos',             items: [[P,1],[R,1]] },
-      { id: 'nachos_pareja', nombre: 'Combo Nachos en Pareja',   items: [[P,1],[R,2]] },
       { id: 'junior',        nombre: 'Combo Junior',             items: [[P,1],[R,2],['skwink_sal',1]] },
       { id: 'micha',         nombre: 'Combo Micha',              items: [[P,1],[R,2]] },
       { id: 'magnum',        nombre: 'Combo Magnum',             items: [[P,1],[R,1]] },
       { id: 'cornetto',      nombre: 'Combo Cornetto',           items: [[P,1],[R,1]] },
       { id: 'ciel',          nombre: 'Combo Ciel',               items: [[P,1]], nota: 'Las aguas Ciel no se cuentan.' },
-      { id: 'icee_skw',      nombre: 'Combo ICEE con Skwinkles', items: [[P,1],[I,2],['skwink_sal',1]] },
       { id: 'mm_nachos',     nombre: "Combo M&M's con Nachos",   items: [[P,1],[R,1],['mm_cac',1]] },
       { id: 'personalizado', nombre: 'Combo Personalizado',      items: [[P,1],[R,2]], nota: 'Lo que el cliente eligió de extra (el "+1") súmalo aparte.' },
-      { id: 'mx_hotdog',     nombre: 'Maxicombo Hot Dog',        items: [[P,1],[R,2]] },
-      { id: 'mx_mix',        nombre: 'Maxicombo Mix',            items: [[P,1],[R,2]] },
       { id: 'mx_micha_mix',  nombre: 'Maxicombo Micha Mix',      items: [[P,1],[R,2]] },
       { id: 'mx_nachos',     nombre: 'Maxicombo Nachos',         items: [[P,1],[R,2]] },
       { id: 'mx_nachos_gde', nombre: 'Maxicombo Nachos Grandes', items: [[P,1],[R,2]] },
@@ -436,9 +470,13 @@
         tickets: [],         // tickets guardados
         numTickets: 0,       // último número de ticket usado
         corrigiendo: null,   // ticket original mientras se corrige
+        turnoInicio: null,   // fecha/hora del primer ticket del turno
+        turnos: [],          // turnos anteriores (el más reciente primero)
+        usoCombos: {},       // cuántas veces se ha usado cada combo
         combos: clonar(COMBOS_BASE)
       };
     }
+    const MAX_TURNOS = 120;  // se guardan los últimos 120 turnos
 
     function soloIdsValidos(obj) {
       const limpio = {};
@@ -462,11 +500,18 @@
         }) : [];
         state.numTickets = s.numTickets || 0;
         state.corrigiendo = s.corrigiendo || null;
+        state.turnoInicio = s.turnoInicio || null;
+        state.turnos = Array.isArray(s.turnos) ? s.turnos : [];
+        state.usoCombos = (s.usoCombos && typeof s.usoCombos === 'object') ? s.usoCombos : {};
         if (Array.isArray(s.combos)) {
           state.combos = s.combos.map(function (c) {
-            return { id: c.id, nombre: c.nombre, nota: c.nota || '', items: (c.items || []).filter(function (it) { return PRODUCTOS[it.id] && it.cant > 0; }) };
+            // Nombre nuevo para el combo de hot dog (antes "Maxicombo Hot Dog")
+            const nombre = (c.id === 'mx_hotdog' && c.nombre === 'Maxicombo Hot Dog') ? 'Maxicombo Hot Dog (Hot Dog en Pareja)' : c.nombre;
+            return { id: c.id, nombre: nombre, nota: c.nota || '', items: (c.items || []).filter(function (it) { return PRODUCTOS[it.id] && it.cant > 0; }) };
           }).filter(function (c) { return c.nombre && c.items.length; });
         }
+        // Si hay tickets de antes y no se sabe cuándo empezó el turno, se toma desde ahora
+        if (state.tickets.length && !state.turnoInicio) state.turnoInicio = new Date().toISOString();
       } catch (e) {
         console.error('No se pudo leer lo guardado', e);
       }
@@ -536,9 +581,31 @@
       }).join(' · ');
     }
 
+    /* Orden de los combos: los más usados primero. Si empatan, va el orden
+       de COMBOS_BASE (los favoritos) y luego los combos nuevos.
+       El orden se calcula al abrir la app (y al editar combos o cerrar turno),
+       NO mientras se captura, para que los botones no se muevan de lugar. */
+    let ordenCombos = [];
+    function calcularOrdenCombos() {
+      const base = COMBOS_BASE.map(function (c) { return c.id; });
+      const pos = function (c, i) { const b = base.indexOf(c.id); return b >= 0 ? b : 1000 + i; };
+      ordenCombos = state.combos
+        .map(function (c, i) { return { id: c.id, uso: state.usoCombos[c.id] || 0, pos: pos(c, i) }; })
+        .sort(function (a, b) { return (b.uso - a.uso) || (a.pos - b.pos); })
+        .map(function (x) { return x.id; });
+    }
+    function combosOrdenados() {
+      const porId = {};
+      state.combos.forEach(function (c) { porId[c.id] = c; });
+      const lista = ordenCombos.filter(function (id) { return porId[id]; }).map(function (id) { return porId[id]; });
+      state.combos.forEach(function (c) { if (lista.indexOf(c) < 0) lista.push(c); }); // combos recién creados
+      return lista;
+    }
+
     function renderCombos() {
       const grid = document.getElementById('combos-grid');
-      const lista = verTodosCombos ? state.combos : state.combos.slice(0, COMBOS_VISIBLES);
+      const todos = combosOrdenados();
+      const lista = verTodosCombos ? todos : todos.slice(0, COMBOS_VISIBLES);
       let html = lista.map(function (c) {
         const idx = state.combos.indexOf(c);
         return '<button class="combo-card" data-action="abrir-combo" data-i="' + idx + '">' +
@@ -577,14 +644,16 @@
     function quitarCombo(i) {
       const c = state.combosActual[i];
       if (!c) return;
+      const snap = tomarFoto();
       Object.keys(c.items).forEach(function (id) {
         state.actual[id] = (state.actual[id] || 0) - c.items[id];
         if (state.actual[id] <= 0) delete state.actual[id];
       });
       state.combosActual.splice(i, 1);
+      if (c.id && state.usoCombos[c.id]) state.usoCombos[c.id] = Math.max(0, state.usoCombos[c.id] - (c.n || 1));
       guardarEstado();
       renderTicketActual();
-      mostrarToast(c.nombre + ' quitado');
+      ofrecerDeshacer(c.nombre + ' quitado', snap);
     }
 
     /* ---------- Hoja para agregar un combo ---------- */
@@ -652,13 +721,21 @@
       const c = state.combos[hojaCombo.idx];
       const items = itemsDeHojaCombo();
       if (!Object.keys(items).length) { mostrarToast('El combo no suma nada', true); return; }
+      const snap = tomarFoto();
       Object.keys(items).forEach(function (id) { state.actual[id] = (state.actual[id] || 0) + items[id]; });
       const n = hojaCombo.n;
-      state.combosActual.push({ nombre: c.nombre, n: n, items: items });
+      state.combosActual.push({ id: c.id, nombre: c.nombre, n: n, items: items });
+      state.usoCombos[c.id] = (state.usoCombos[c.id] || 0) + n;
       guardarEstado();
       cerrarHoja();
       renderTicketActual();
-      mostrarToast((n > 1 ? n + '× ' : '') + c.nombre + ' agregado ✓');
+      ofrecerDeshacer((n > 1 ? n + '× ' : '') + c.nombre + ' agregado ✓', snap);
+    }
+
+    function restarUsoDeCombos(combos) {
+      (combos || []).forEach(function (c) {
+        if (c.id && state.usoCombos[c.id]) state.usoCombos[c.id] = Math.max(0, state.usoCombos[c.id] - (c.n || 1));
+      });
     }
 
     /* =========================================================
@@ -694,6 +771,8 @@
     function guardarTicket() {
       const items = soloIdsValidos(state.actual);
       if (!Object.keys(items).length) { mostrarToast('El ticket está vacío', true); return; }
+      const snap = tomarFoto();
+      if (!state.turnoInicio) state.turnoInicio = new Date().toISOString();
       let num, hora;
       if (state.corrigiendo) {
         num = state.corrigiendo.num; hora = state.corrigiendo.hora;
@@ -706,15 +785,18 @@
       state.actual = {}; state.combosActual = []; state.corrigiendo = null;
       guardarEstado();
       renderTodo();
-      mostrarToast('Ticket #' + num + (eraCorreccion ? ' corregido ✓' : ' guardado ✓'));
+      ofrecerDeshacer('Ticket #' + num + (eraCorreccion ? ' corregido ✓' : ' guardado ✓'), snap);
     }
 
     function limpiarTicketActual() {
       if (state.corrigiendo) { cancelarCorreccion(); return; }
       if (!Object.keys(state.actual).length && !state.combosActual.length) return;
+      const snap = tomarFoto();
+      restarUsoDeCombos(state.combosActual);
       state.actual = {}; state.combosActual = [];
       guardarEstado();
       renderTicketActual();
+      ofrecerDeshacer('Ticket limpiado', snap);
     }
 
     function cancelarCorreccion() {
@@ -745,19 +827,57 @@
     }
 
     function borrarTicket(num) {
-      if (!confirm('¿Borrar el ticket #' + num + '? Se restará del total.')) return;
-      state.tickets = state.tickets.filter(function (t) { return t.num !== num; });
+      const t = state.tickets.find(function (x) { return x.num === num; });
+      if (!t) return;
+      const snap = tomarFoto();
+      restarUsoDeCombos(t.combos);
+      state.tickets = state.tickets.filter(function (x) { return x.num !== num; });
       guardarEstado();
       renderTodo();
-      mostrarToast('Ticket #' + num + ' borrado');
+      ofrecerDeshacer('Ticket #' + num + ' borrado', snap);
+    }
+
+    /* =========================================================
+       DESHACER
+       Antes de cada acción importante se toma una "foto" del estado.
+       Durante unos segundos aparece abajo un botón para regresar a ella.
+       ========================================================= */
+    let fotoDeshacer = null, timerDeshacer = null;
+    function tomarFoto() { return clonar(state); }
+
+    function ofrecerDeshacer(mensaje, foto) {
+      fotoDeshacer = foto;
+      document.getElementById('snack-msg').textContent = mensaje;
+      const bar = document.getElementById('snackbar');
+      bar.hidden = false;
+      // reinicia la animación
+      bar.classList.remove('visible'); void bar.offsetWidth; bar.classList.add('visible');
+      if (timerDeshacer) clearTimeout(timerDeshacer);
+      timerDeshacer = setTimeout(ocultarDeshacer, 6000);
+    }
+    function ocultarDeshacer() {
+      fotoDeshacer = null;
+      const bar = document.getElementById('snackbar');
+      bar.classList.remove('visible');
+      bar.hidden = true;
+    }
+    function deshacer() {
+      if (!fotoDeshacer) return;
+      state = fotoDeshacer;
+      ocultarDeshacer();
+      guardarEstado();
+      cerrarHoja();
+      calcularOrdenCombos();
+      renderTodo();
+      mostrarToast('Listo, se deshizo ↩︎');
     }
 
     /* =========================================================
        TOTAL ACUMULADO E HISTORIAL
        ========================================================= */
-    function calcularTotales() {
+    function calcularTotales(tickets) {
       const tot = {};
-      state.tickets.forEach(function (t) {
+      (tickets || state.tickets).forEach(function (t) {
         Object.keys(t.items).forEach(function (id) { tot[id] = (tot[id] || 0) + t.items[id]; });
       });
       return tot;
@@ -816,18 +936,37 @@
       document.getElementById('sheet').innerHTML =
         '<div class="sheet-head"><h3>Opciones</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>' +
         '<button class="menu-item" data-action="copiar-resumen">📋 Copiar resumen<small>Para pegarlo en WhatsApp o pasarlo a la bitácora</small></button>' +
+        '<button class="menu-item" data-action="cerrar-turno">✅ Cerrar turno<small>Guarda este turno y empieza el conteo en cero</small></button>' +
+        '<button class="menu-item" data-action="ver-turnos">🗂️ Turnos anteriores<small>' + (state.turnos.length ? state.turnos.length + ' guardado' + (state.turnos.length === 1 ? '' : 's') : 'Aún no hay turnos cerrados') + '</small></button>' +
         (esInstalada() ? '' : '<button class="menu-item" data-action="instalar">📲 Instalar en el celular<small>Para abrirla como app, sin buscar el link</small></button>') +
         '<button class="menu-item" data-action="compartir-app">📤 Compartir con compañeros<small>Manda el link de la app</small></button>' +
-        '<button class="menu-item" data-action="editar-combos">🎁 Editar combos<small>Agregar, cambiar o borrar combos</small></button>' +
-        '<button class="menu-item danger" data-action="nuevo-turno">🗑️ Nuevo turno<small>Borra todos los tickets y el total</small></button>';
+        '<button class="menu-item" data-action="editar-combos">🎁 Editar combos<small>Agregar, cambiar o borrar combos</small></button>';
       abrirHoja();
     }
 
-    function textoResumen() {
-      const tot = calcularTotales();
-      const d = new Date();
-      let txt = 'Bitácora compras en línea — ' + d.toLocaleDateString('es-MX') + ' ' + horaActual() + '\n';
-      txt += 'Tickets: ' + state.tickets.length + '\n';
+    /* ---------- Fechas ---------- */
+    function fechaCorta(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return '';
+      return d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+    function horaDe(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return '';
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function textoResumen(turno) {
+      const tickets = turno ? turno.tickets : state.tickets;
+      const tot = calcularTotales(tickets);
+      let encabezado;
+      if (turno) {
+        encabezado = new Date(turno.inicio).toLocaleDateString('es-MX') + ' ' + horaDe(turno.inicio) + '–' + horaDe(turno.fin);
+      } else {
+        encabezado = new Date().toLocaleDateString('es-MX') + ' ' + horaActual();
+      }
+      let txt = 'Bitácora compras en línea — ' + encabezado + '\n';
+      txt += 'Tickets: ' + tickets.length + '\n';
       CATALOGO.forEach(function (c) {
         const con = c.productos.filter(function (p) { return tot[p.id] > 0; });
         if (!con.length) return;
@@ -839,8 +978,8 @@
       return txt;
     }
 
-    function copiarResumen() {
-      const txt = textoResumen();
+    function copiarResumen(turno) {
+      const txt = textoResumen(turno);
       const mostrarManual = function () {
         document.getElementById('sheet').innerHTML =
           '<div class="sheet-head"><h3>Resumen</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>' +
@@ -856,15 +995,102 @@
       }
     }
 
-    function nuevoTurno() {
-      if (!confirm('¿Empezar un turno nuevo? Se borran TODOS los tickets y el total acumulado.')) return;
-      const combos = state.combos;
-      state = estadoInicial();
-      state.combos = combos;
+    /* =========================================================
+       TURNOS: al cerrar un turno se guarda (no se borra)
+       ========================================================= */
+    function cerrarTurno() {
+      const hayCaptura = Object.keys(state.actual).length || state.combosActual.length || state.corrigiendo;
+      if (hayCaptura) {
+        mostrarToast('Primero guarda o limpia el ticket que estás capturando', true);
+        return;
+      }
+      if (!state.tickets.length) {
+        mostrarToast('Este turno no tiene tickets todavía', true);
+        return;
+      }
+      if (!confirm('¿Cerrar este turno (' + state.tickets.length + ' tickets)? Se guarda en "Turnos anteriores" y el conteo empieza en cero.')) return;
+      const snap = tomarFoto();
+      const turno = {
+        id: 't' + Date.now(),
+        inicio: state.turnoInicio || new Date().toISOString(),
+        fin: new Date().toISOString(),
+        tickets: state.tickets
+      };
+      state.turnos.unshift(turno);
+      if (state.turnos.length > MAX_TURNOS) state.turnos.length = MAX_TURNOS;
+      state.tickets = []; state.numTickets = 0; state.turnoInicio = null;
       guardarEstado();
       cerrarHoja();
+      calcularOrdenCombos();
       renderTodo();
-      mostrarToast('Turno nuevo listo');
+      window.scrollTo({ top: 0 });
+      ofrecerDeshacer('Turno cerrado y guardado ✓', snap);
+    }
+
+    function lineaTotales(tickets) {
+      const tot = calcularTotales(tickets);
+      return CATALOGO.map(function (c) {
+        const sub = c.productos.reduce(function (a, p) { return a + (tot[p.id] || 0); }, 0);
+        return sub ? c.icono_cat + ' ' + sub : '';
+      }).filter(Boolean).join('  ·  ');
+    }
+
+    function abrirTurnos() {
+      let html = '<div class="sheet-head"><h3>🗂️ Turnos anteriores</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>';
+      if (!state.turnos.length) {
+        html += '<p class="empty-msg">Aún no hay turnos cerrados.<br>Cuando termines, usa ⋮ › Cerrar turno.</p>';
+      } else {
+        html += state.turnos.map(function (t, i) {
+          return '<button class="turno-row" data-action="ver-turno" data-i="' + i + '">' +
+            '<b>' + esc(fechaCorta(t.inicio)) + ' <small>' + horaDe(t.inicio) + '–' + horaDe(t.fin) + ' · ' + t.tickets.length + ' tickets</small></b>' +
+            '<div class="turno-totales">' + lineaTotales(t.tickets) + '</div></button>';
+        }).join('');
+        html += '<p class="hint">Se guardan los últimos ' + MAX_TURNOS + ' turnos en este celular.</p>';
+      }
+      document.getElementById('sheet').innerHTML = html;
+      abrirHoja();
+    }
+
+    function abrirTurno(i) {
+      const t = state.turnos[i];
+      if (!t) return;
+      const tot = calcularTotales(t.tickets);
+      let html = '<div class="sheet-head"><h3>' + esc(fechaCorta(t.inicio)) + '</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>';
+      html += '<p class="hint">' + horaDe(t.inicio) + '–' + horaDe(t.fin) + ' · ' + t.tickets.length + ' tickets</p>';
+      html += '<div class="summary" style="margin:0 0 10px;padding:4px 0">';
+      CATALOGO.forEach(function (c) {
+        const con = c.productos.filter(function (p) { return tot[p.id] > 0; });
+        if (!con.length) return;
+        const sub = con.reduce(function (a, p) { return a + tot[p.id]; }, 0);
+        html += '<div class="summary-cat"><span>' + esc(c.cat) + '</span><span>Total ' + sub + '</span></div>';
+        con.forEach(function (p) {
+          html += '<div class="summary-row"><span class="summary-label">' + p.icono + ' ' + esc(p.nombre) + '</span><span class="summary-value">' + tot[p.id] + '</span></div>';
+        });
+      });
+      html += '</div>';
+      html += '<div class="botones"><button class="btn btn-primary" data-action="copiar-turno" data-i="' + i + '">📋 Copiar resumen</button></div>';
+      html += '<label class="lbl">Tickets</label>' + t.tickets.slice().reverse().map(function (tk) {
+        const combos = (tk.combos || []).map(function (c) { return (c.n > 1 ? c.n + '× ' : '') + esc(c.nombre); }).join(', ');
+        const items = ORDEN.filter(function (id) { return tk.items[id]; }).map(function (id) { return tk.items[id] + '× ' + esc(etiqueta(id)); }).join(', ');
+        return '<div class="ticket-mini"><b>#' + tk.num + '</b> <span style="color:#aaa">' + esc(tk.hora) + '</span>' +
+          (combos ? ' <span class="ticket-combos">🎁 ' + combos + '</span>' : '') + '<br>' + items + '</div>';
+      }).join('');
+      html += '<div class="botones"><button class="btn" data-action="ver-turnos">← Volver</button>' +
+        '<button class="btn btn-danger" data-action="borrar-turno" data-i="' + i + '">Borrar turno</button></div>';
+      document.getElementById('sheet').innerHTML = html;
+      document.getElementById('sheet').scrollTop = 0;
+      abrirHoja();
+    }
+
+    function borrarTurno(i) {
+      const t = state.turnos[i];
+      if (!t) return;
+      if (!confirm('¿Borrar el turno del ' + fechaCorta(t.inicio) + '?')) return;
+      const snap = tomarFoto();
+      state.turnos.splice(i, 1);
+      guardarEstado();
+      abrirTurnos();
+      ofrecerDeshacer('Turno borrado', snap);
     }
 
     /* ---------- Editor de combos ---------- */
@@ -872,9 +1098,10 @@
 
     function abrirListaCombos() {
       let html = '<div class="sheet-head"><h3>Editar combos</h3><button class="close-btn" data-action="cerrar-hoja" aria-label="Cerrar">✕</button></div>';
-      html += state.combos.map(function (c, i) {
+      html += '<p class="hint">Los combos se acomodan solos: los que más se usan salen primero.</p>';
+      html += combosOrdenados().map(function (c) {
+        const i = state.combos.indexOf(c);
         return '<div class="ed-row"><div><b>' + esc(c.nombre) + '</b><small>' + esc(describirItems(c.items)) + '</small></div>' +
-          '<button data-action="ed-subir" data-i="' + i + '" aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
           '<button data-action="ed-editar" data-i="' + i + '">Editar</button>' +
           '<button class="mini-btn rojo" data-action="ed-borrar" data-i="' + i + '" aria-label="Borrar">🗑</button></div>';
       }).join('');
@@ -930,6 +1157,7 @@
       if (borrador.idx >= 0) state.combos[borrador.idx] = combo; else state.combos.push(combo);
       borrador = null;
       guardarEstado();
+      calcularOrdenCombos();
       renderCombos();
       abrirListaCombos();
       mostrarToast('Combo guardado ✓');
@@ -1105,21 +1333,27 @@
           renderAvisoInstalar();
           mostrarToast('Puedes instalarla después desde ⋮');
           break;
-        case 'nuevo-turno': nuevoTurno(); break;
+        case 'deshacer': deshacer(); break;
+        case 'cerrar-turno': cerrarTurno(); break;
+        case 'ver-turnos': abrirTurnos(); break;
+        case 'ver-turno': abrirTurno(i); break;
+        case 'copiar-turno': copiarResumen(state.turnos[i]); break;
+        case 'borrar-turno': borrarTurno(i); break;
         case 'editar-combos': abrirListaCombos(); break;
         case 'ed-nuevo': abrirFormCombo(-1); break;
         case 'ed-editar': abrirFormCombo(i); break;
-        case 'ed-subir':
-          if (i > 0) { const c = state.combos.splice(i, 1)[0]; state.combos.splice(i - 1, 0, c); guardarEstado(); renderCombos(); abrirListaCombos(); }
+        case 'ed-borrar': {
+          const snap = tomarFoto();
+          const nombre = state.combos[i].nombre;
+          state.combos.splice(i, 1); guardarEstado(); calcularOrdenCombos(); renderCombos(); abrirListaCombos();
+          ofrecerDeshacer('"' + nombre + '" borrado', snap);
           break;
-        case 'ed-borrar':
-          if (confirm('¿Borrar "' + state.combos[i].nombre + '"? (Los tickets ya guardados no cambian.)')) {
-            state.combos.splice(i, 1); guardarEstado(); renderCombos(); abrirListaCombos();
-          }
-          break;
+        }
         case 'ed-restaurar':
           if (confirm('¿Regresar a los combos originales? Se pierden los cambios que hayas hecho a los combos.')) {
-            state.combos = clonar(COMBOS_BASE); guardarEstado(); renderCombos(); abrirListaCombos(); mostrarToast('Combos restaurados');
+            const snap = tomarFoto();
+            state.combos = clonar(COMBOS_BASE); guardarEstado(); calcularOrdenCombos(); renderCombos(); abrirListaCombos();
+            ofrecerDeshacer('Combos restaurados', snap);
           }
           break;
         case 'ed-cant': borrador.items[i].cant = Math.max(1, borrador.items[i].cant + d); renderFormCombo(); break;
@@ -1150,6 +1384,7 @@
 
     /* ---------- Inicio ---------- */
     cargarEstado();
+    calcularOrdenCombos();
     renderTodo();
     renderAvisoInstalar();
   </script>
