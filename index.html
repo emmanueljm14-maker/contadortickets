@@ -461,6 +461,27 @@
       const cat = PRODUCTOS[id].cat;
       return CATALOGO.find(function (c) { return c.cat === cat; }).productos;
     }
+
+    /* =========================================================
+       AJUSTES DE ADMINISTRACIÓN
+       ========================================================= */
+    // "Editar combos" está guardado pero apagado. Para volver a mostrarlo
+    // en el menú ⋮, cambia false por true. Mientras esté apagado, todos los
+    // celulares usan los combos oficiales de COMBOS_BASE.
+    const EDITAR_COMBOS_ACTIVO = false;
+
+    // Tamaños que se pueden elegir al agregar un combo (los productos
+    // sueltos siguen teniendo todos los tamaños).
+    const TAMANOS_EN_COMBO = {
+      Palomitas: ['pal_llevar', 'pal_jumbo', 'pal_grande'],
+      Refrescos: ['ref_jumbo', 'ref_grande']
+    };
+    function opcionesEnCombo(id) {
+      const permitidos = TAMANOS_EN_COMBO[PRODUCTOS[id].cat];
+      const todos = opcionesDe(id);
+      if (!permitidos) return todos;
+      return todos.filter(function (p) { return permitidos.indexOf(p.id) >= 0 || p.id === id; });
+    }
     function clonar(x) { return JSON.parse(JSON.stringify(x)); }
     function esc(s) {
       return String(s).replace(/[&<>"']/g, function (ch) {
@@ -523,6 +544,8 @@
             return { id: c.id, nombre: nombre, nota: c.nota || '', items: (c.items || []).filter(function (it) { return PRODUCTOS[it.id] && it.cant > 0; }) };
           }).filter(function (c) { return c.nombre && c.items.length; });
         }
+        // Con el editor apagado, se ignoran combos inventados o cambiados en el celular
+        if (!EDITAR_COMBOS_ACTIVO) state.combos = clonar(COMBOS_BASE);
         // Si hay tickets de antes y no se sabe cuándo empezó el turno, se toma desde ahora
         if (state.tickets.length && !state.turnoInicio) state.turnoInicio = new Date().toISOString();
         // Corrige números con huecos que hayan quedado de antes
@@ -627,7 +650,7 @@
           '<span class="combo-name">' + esc(c.nombre) + '</span>' +
           '<span class="combo-desc">' + esc(describirItems(c.items)) + '</span></button>';
       }).join('');
-      if (!state.combos.length) html = '<p class="empty-msg" style="grid-column:1/-1">No hay combos. Agrégalos desde ⋮ › Editar combos.</p>';
+      if (!state.combos.length) html = '<p class="empty-msg" style="grid-column:1/-1">No hay combos.</p>';
       grid.innerHTML = html;
       const sobra = state.combos.length - COMBOS_VISIBLES;
       let toggle = document.getElementById('combos-toggle');
@@ -702,7 +725,7 @@
       html += '<div class="fila"><span class="fila-label">¿Cuántos combos?</span>' + stepper('hc-n', '', hojaCombo.n) + '</div>';
       c.items.forEach(function (it, i) {
         const p = PRODUCTOS[it.id];
-        const opciones = opcionesDe(it.id);
+        const opciones = opcionesEnCombo(it.id);
         html += '<div class="comp"><div class="comp-head"><span class="comp-title">' + p.icono_cat + ' ' + esc(p.cat) + ' (por combo)</span>' +
           stepper('hc-cant', i, hojaCombo.cant[i]) + '</div>';
         if (opciones.length <= 6) {
@@ -979,7 +1002,7 @@
         '<button class="menu-item" data-action="ver-turnos">🗂️ Turnos anteriores<small>' + (state.turnos.length ? state.turnos.length + ' guardado' + (state.turnos.length === 1 ? '' : 's') : 'Aún no hay turnos cerrados') + '</small></button>' +
         (esInstalada() ? '' : '<button class="menu-item" data-action="instalar">📲 Instalar en el celular<small>Para abrirla como app, sin buscar el link</small></button>') +
         '<button class="menu-item" data-action="compartir-app">📤 Compartir con compañeros<small>Manda el link de la app</small></button>' +
-        '<button class="menu-item" data-action="editar-combos">🎁 Editar combos<small>Agregar, cambiar o borrar combos</small></button>';
+        (EDITAR_COMBOS_ACTIVO ? '<button class="menu-item" data-action="editar-combos">🎁 Editar combos<small>Agregar, cambiar o borrar combos</small></button>' : '');
       abrirHoja();
     }
 
@@ -1380,7 +1403,7 @@
         case 'ver-turno': abrirTurno(i); break;
         case 'copiar-turno': copiarResumen(state.turnos[i]); break;
         case 'borrar-turno': borrarTurno(i); break;
-        case 'editar-combos': abrirListaCombos(); break;
+        case 'editar-combos': if (EDITAR_COMBOS_ACTIVO) abrirListaCombos(); break;
         case 'ed-nuevo': abrirFormCombo(-1); break;
         case 'ed-editar': abrirFormCombo(i); break;
         case 'ed-borrar': {
