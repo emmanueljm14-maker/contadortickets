@@ -525,6 +525,8 @@
         }
         // Si hay tickets de antes y no se sabe cuándo empezó el turno, se toma desde ahora
         if (state.tickets.length && !state.turnoInicio) state.turnoInicio = new Date().toISOString();
+        // Corrige números con huecos que hayan quedado de antes
+        renumerarTickets();
       } catch (e) {
         console.error('No se pudo leer lo guardado', e);
       }
@@ -845,9 +847,22 @@
       const snap = tomarFoto();
       restarUsoDeCombos(t.combos);
       state.tickets = state.tickets.filter(function (x) { return x.num !== num; });
+      renumerarTickets();
       guardarEstado();
       renderTodo();
       ofrecerDeshacer('Ticket #' + num + ' borrado', snap);
+    }
+
+    /* Mantiene los números de ticket seguidos (1, 2, 3...) sin huecos.
+       Al borrar uno, los de después se recorren y el siguiente ticket
+       nuevo toma el número que sigue. */
+    function renumerarTickets() {
+      const lista = state.tickets.slice();
+      if (state.corrigiendo) lista.push(state.corrigiendo); // el que se está corrigiendo también cuenta
+      lista.sort(function (a, b) { return a.num - b.num; });
+      lista.forEach(function (t, i) { t.num = i + 1; });
+      state.tickets.sort(function (a, b) { return a.num - b.num; });
+      state.numTickets = lista.length;
     }
 
     /* =========================================================
